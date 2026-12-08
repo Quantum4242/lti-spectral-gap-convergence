@@ -1,0 +1,132 @@
+import LTI.Kraus
+import LTI.Intertwine
+import LTI.BlockProjection
+
+/-! Exact cyclic counting for the unrestricted certificate. Physical
+bond embedding instantiates the local positivity and omitted-product hypotheses. -/
+open scoped BigOperators ComplexOrder MatrixOrder Matrix.Norms.L2Operator
+namespace LTI.PeriodicCertificate
+variable {I G : Type*} [Fintype I] [DecidableEq I] [Fintype G] [DecidableEq G] [AddCommGroup G]
+abbrev Mat (I : Type*) := Matrix I I ℂ
+set_option maxHeartbeats 1000000
+
+def translation (i : G) : G ≃ G where
+  toFun j := i+j
+  invFun j := j-i
+  left_inv := by intro j; abel
+  right_inv := by intro j; abel
+
+noncomputable def total (H : G → Mat I) : Mat I := ∑ i : G, H i
+noncomputable def correlation (H : G → Mat I) (s : G) : Mat I := ∑ i : G, H i * H (i+s)
+noncomputable def reverseCorrelation (H : G → Mat I) (s : G) : Mat I := ∑ i : G, H (i+s) * H i
+
+theorem squareCorrelation (H : G → Mat I) : total H * total H = ∑ s : G, correlation H s := by
+  unfold total correlation
+  rw [Matrix.sum_mul]
+  simp only [Matrix.mul_sum]
+  calc
+    _ = ∑ i : G, ∑ s : G, H i * H (i+s) := by
+      apply Finset.sum_congr rfl
+      intro i _
+      exact ((translation i).sum_comp (fun j : G => H i * H j)).symm
+    _ = _ := Finset.sum_comm
+
+theorem reverseIsNegative (H : G → Mat I) (s : G) : reverseCorrelation H s = correlation H (-s) := by
+  unfold reverseCorrelation correlation
+  calc
+    _ = ∑ i : G, H (i+s) * H ((i+s)+(-s)) := by simp
+    _ = _ := by
+      simpa only [translation, Equiv.coe_fn_mk, add_comm s] using
+        (translation s).sum_comp (fun j : G => H j * H (j+(-s)))
+
+theorem cyclicDifferenceZero (Y : G → Mat I) (t : G) : (∑ i : G, (Y (i+t)-Y i))=0 := by
+  rw [Finset.sum_sub_distrib]
+  have h := (translation t).sum_comp Y
+  change (∑ i : G, Y (t+i)) = ∑ i : G, Y i at h
+  rw [show (∑ i : G, Y (i+t)) = ∑ i : G, Y i from by simpa only [add_comm t] using h, sub_self]
+
+theorem splitOffsets (H : G → Mat I) (S : Finset G)
+    (hzero : (0 : G) ∉ S) (hdisj : Disjoint S (S.image fun s => -s)) :
+    let T := (insert 0 (S ∪ S.image fun s => -s))
+    total H * total H = correlation H 0 +
+      (∑ s ∈ S, (correlation H s + reverseCorrelation H s)) +
+      ∑ s ∈ Finset.univ \ T, correlation H s := by
+  classical
+  dsimp only
+  rw [squareCorrelation]
+  have hneg : (0 : G) ∉ S.image (fun s => -s) := by
+    intro h
+    obtain ⟨s,hs,he⟩ := Finset.mem_image.mp h
+    have hz : s=0 := neg_eq_zero.mp he
+    exact hzero (hz ▸ hs)
+  let T := insert 0 (S ∪ S.image (fun s => -s))
+  have hu : T ∪ (Finset.univ \ T) = Finset.univ := by
+    ext s; simp; tauto
+  have hd : Disjoint T (Finset.univ \ T) := Finset.disjoint_left.mpr (fun s hs ht => (Finset.mem_sdiff.mp ht).2 hs)
+  rw [← hu, Finset.sum_union hd]
+  have hs : (∑ s ∈ S.image (fun s => -s), correlation H s) = ∑ s ∈ S, correlation H (-s) := by
+    rw [Finset.sum_image]
+    intro x _ y _ h
+    exact neg_injective h
+  have hnot : (0 : G) ∉ S ∪ S.image (fun s => -s) := by simp [hzero,hneg]
+  change (∑ s ∈ insert 0 (S ∪ S.image (fun s => -s)), correlation H s) + _ = _
+  rw [Finset.sum_insert hnot, Finset.sum_union hdisj, hs, Finset.sum_add_distrib]
+  simp only [reverseIsNegative]
+  abel
+
+noncomputable def localSquare (H : G → Mat I) (S : Finset G) (i : G) : Mat I :=
+  H i*H i + ∑ s ∈ S, (H i*H (i+s)+H (i+s)*H i)
+
+theorem sumLocalSquare (H : G → Mat I) (S : Finset G) :
+    (∑ i : G, localSquare H S i)=correlation H 0+∑ s ∈ S, (correlation H s+reverseCorrelation H s) := by
+  unfold localSquare correlation reverseCorrelation
+  simp only [add_zero, Finset.sum_add_distrib]
+  congr 1 <;> rw [Finset.sum_comm]
+
+theorem squareCertificate (H Y : G → Mat I) (S : Finset G) (γ : ℝ) (t : G)
+    (hzero : (0 : G) ∉ S) (hdisj : Disjoint S (S.image fun s => -s))
+    (hlocal : ∀ i, (localSquare H S i - (γ : ℂ) • H i + Y (i+t)-Y i).PosSemidef)
+    (homit : ∀ s ∈ Finset.univ \ (insert 0 (S ∪ S.image fun s => -s)), (correlation H s).PosSemidef) :
+    (total H*total H-(γ : ℂ) • total H).PosSemidef := by
+  have hp := Matrix.posSemidef_sum (Finset.univ : Finset G) (fun i _ => hlocal i)
+  have hsum : (∑ i : G, (localSquare H S i - (γ : ℂ) • H i + Y (i+t)-Y i)) =
+      (∑ i : G, localSquare H S i) - (γ : ℂ) • total H := by
+    calc
+      _ = ∑ i : G, ((localSquare H S i - (γ : ℂ) • H i) + (Y (i+t)-Y i)) := by
+        apply Finset.sum_congr rfl; intro i _; abel
+      _ = _ := by rw [Finset.sum_add_distrib,cyclicDifferenceZero,add_zero,Finset.sum_sub_distrib,← Finset.smul_sum]; rfl
+  rw [hsum,sumLocalSquare] at hp
+  have hr := Matrix.posSemidef_sum (Finset.univ \ (insert 0 (S ∪ S.image fun s => -s))) homit
+  have he := splitOffsets H S hzero hdisj
+  dsimp only at he
+  rw [he]
+  have h := hp.add hr
+  convert h using 1 <;> abel
+
+theorem certificateEigenvalue (H : Mat I) (γ λ : ℝ) (hλ : 0 < λ)
+    (v : I → ℂ) (hv : v ≠ 0) (he : H.mulVec v=(λ : ℂ) • v)
+    (hcert : (H*H-(γ : ℂ) • H).PosSemidef) : γ ≤ λ := by
+  have hq := (Matrix.posSemidef_iff_dotProduct_mulVec.mp hcert).2 v
+  have hmass : 0 < (∑ i : I, ‖v i‖^2) := LTI.BlockProjection.positiveMass v hv
+  have hact : (H*H-(γ : ℂ) • H).mulVec v = ((λ*λ-γ*λ : ℝ) : ℂ) • v := by
+    rw [Matrix.sub_mulVec, ← Matrix.mulVec_mulVec, he, Matrix.mulVec_smul, he, Matrix.smul_mulVec, smul_smul, smul_smul, ← sub_smul]
+    push_cast
+    rfl
+  rw [hact, dotProduct_smul] at hq
+  have hmassEq : (dotProduct (star v) v).re = ∑ i : I, ‖v i‖^2 := by
+    simp [dotProduct,Complex.conj_mul,Complex.normSq_eq_norm_sq]
+  have hr := (Complex.nonneg_iff.mp hq).1
+  rw [smul_eq_mul,Complex.mul_re] at hr
+  simp only [Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero, hmassEq] at hr
+  have hnon : 0 ≤ λ*λ-γ*λ := nonneg_of_mul_nonneg_left hr hmass
+  have hprod : 0 ≤ (λ-γ)*λ := by linarith only [hnon]
+  exact sub_nonneg.mp (nonneg_of_mul_nonneg_left hprod hλ)
+end LTI.PeriodicCertificate
+
+#print axioms LTI.PeriodicCertificate.squareCorrelation
+#print axioms LTI.PeriodicCertificate.reverseIsNegative
+#print axioms LTI.PeriodicCertificate.cyclicDifferenceZero
+#print axioms LTI.PeriodicCertificate.splitOffsets
+#print axioms LTI.PeriodicCertificate.sumLocalSquare
+#print axioms LTI.PeriodicCertificate.squareCertificate
+#print axioms LTI.PeriodicCertificate.certificateEigenvalue

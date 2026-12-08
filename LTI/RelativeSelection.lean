@@ -170,6 +170,21 @@ theorem selectNormalizedBad (k l : ℕ) (A : Op d (2*k+1)) (B : Op d (2*l+1))
   obtain ⟨rho,hr,hv⟩ := violationAtLevel k l A B hno N hk hl C hC
   exact normalizeViolation N k l A B hk hl C hC rho hr (hnonneg N hl rho hr) hv
 
+/-- Pointwise expansion avoids rewriting the dependent conditional
+at function type, whose decidability instance is classical. -/
+theorem bondEntry (h : Matrix (d × d) (d × d) ℂ) (n j : ℕ)
+    (hj : j+1 < n) (x y : Word d n) :
+    bond h n j x y = (by
+      classical
+      exact if ∀ i : Fin n, i.val ≠ j → i.val ≠ j+1 → x i = y i then
+        h (x ⟨j,by omega⟩,x ⟨j+1,hj⟩) (y ⟨j,by omega⟩,y ⟨j+1,hj⟩)
+      else 0) := by
+  unfold bond
+  split
+  · rfl
+  · rename_i hbad
+    exact (hbad hj).elim
+
 theorem consBond (h : Matrix (d × d) (d × d) ℂ) (n j : ℕ)
     (hj : j+1 < n) (a b : d) (x y : Word d n) :
     bond h (n+1) (j+1) (Fin.cons a x) (Fin.cons b y) =
@@ -199,8 +214,7 @@ theorem consBond (h : Matrix (d × d) (d × d) ℂ) (n j : ℕ)
       (⟨j, by omega⟩ : Fin n).succ := by apply Fin.ext; rfl
   have h₂ : (⟨j+2, by omega⟩ : Fin (n+1)) =
       (⟨j+1, hj⟩ : Fin n).succ := by apply Fin.ext; rfl
-  unfold bond
-  rw [dif_pos hj', dif_pos hj]
+  rw [bondEntry h (n+1) (j+1) hj', bondEntry h n j hj]
   simp only [h₁, h₂, Fin.cons_succ, hp]
   by_cases hab : a = b <;> simp [hab]
 
@@ -234,8 +248,7 @@ theorem snocBond (h : Matrix (d × d) (d × d) ℂ) (n j : ℕ)
       (⟨j, by omega⟩ : Fin n).castSucc := by apply Fin.ext; rfl
   have h₂ : (⟨j+1, hj'⟩ : Fin (n+1)) =
       (⟨j+1, hj⟩ : Fin n).castSucc := by apply Fin.ext; rfl
-  unfold bond
-  rw [dif_pos hj', dif_pos hj]
+  rw [bondEntry h (n+1) j hj', bondEntry h n j hj]
   simp only [h₁, h₂, Fin.snoc_castSucc, hp]
   by_cases hab : a = b <;> simp [hab]
 
@@ -363,3 +376,5 @@ end LTI.RelativeSelection
 #print axioms LTI.RelativeSelection.centerTraceBond
 #print axioms LTI.RelativeSelection.centeredBondZero
 #print axioms LTI.RelativeSelection.localBondShift
+
+#print axioms LTI.RelativeSelection.bondEntry

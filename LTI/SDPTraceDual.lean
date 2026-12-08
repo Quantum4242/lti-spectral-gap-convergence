@@ -73,6 +73,7 @@ theorem rankOnePairing (R : Mat I) (v : I → ℂ) :
   intro i _
   apply Finset.sum_congr rfl
   intro j _
+  change R i j * (v j * star (v i)) = R i j * star (v i) * v j
   ring
 
 theorem positiveTraceRepresenter (f : Mat I →ₗ[ℝ] ℝ)
@@ -88,7 +89,7 @@ theorem positiveTraceRepresenter (f : Mat I →ₗ[ℝ] ℝ)
   have h := hf P hP
   rw [realTraceRepresentation f P, ← hermPartSamePairing (traceRepresenter f) P hP.isHermitian,
     rankOnePairing] at h
-  exact Complex.nonneg_iff.mpr ⟨h,hR.im_star_dotProduct_mulVec_self v⟩
+  exact Complex.nonneg_iff.mpr ⟨h,(hR.im_star_dotProduct_mulVec_self v).symm⟩
 
 theorem hermitianTraceRepresentation (f : Mat I →ₗ[ℝ] ℝ) (H : Mat I) (hH : H.IsHermitian) :
     f H = energy (hermPart (traceRepresenter f)) H := by
