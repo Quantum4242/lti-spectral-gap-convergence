@@ -183,18 +183,18 @@ theorem physicalResetIdentity (L R B : Matrix D D ℂ)
   classical
   unfold sewnPhysical sewnAmplitude
   simp only [resetMatrixApply, outerBufferVector, ite_mul, mul_ite, one_mul, zero_mul,
-    mul_zero, Finset.sum_ite_eq', Finset.mem_univ, if_true, Fintype.sum_prod_type]
+    mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true, Fintype.sum_prod_type]
 
 /-- After resetting the outer indices, the product of the two
 boundary windows becomes the single MPS window C R B L A in cyclic
 order, multiplied by the coefficient selecting the original endpoints. -/
-theorem sewnWindowIdentity (L R B A C : Matrix D D ℂ)
+theorem sewnWindowIdentity [DecidableEq D] (L R B A C : Matrix D D ℂ)
     (a b u v : D) (j : Pair D) :
     sewnAmplitude L R B (windowVirtual A C a b u v) j =
       if j = (a,b) then (((C * R) * B) * (L * A)) u v else 0 := by
   classical
   by_cases hj : j = (a,b)
-  · simp only [sewnAmplitude, windowVirtual, hj, if_true, Matrix.mul_apply,
+  · simp only [sewnAmplitude, windowVirtual, hj, ite_true, Matrix.mul_apply,
       Finset.sum_mul, Finset.mul_sum]
     apply Finset.sum_congr rfl
     intro x _
@@ -214,7 +214,7 @@ section BoundaryBound
 
 variable {X Y K : Type*} [Fintype X] [Fintype Y] [Fintype K]
 
-def squaredMass {I : Type*} [Fintype I] (v : I → ℂ) : ℝ :=
+noncomputable def squaredMass {I : Type*} [Fintype I] (v : I → ℂ) : ℝ :=
   ∑ i : I, ‖v i‖ ^ 2
 
 /-- Boundary-square estimate on actual complex vector spaces. The
