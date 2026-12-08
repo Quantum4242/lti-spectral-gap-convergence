@@ -24,7 +24,7 @@ def intervalSites (n l j : ℕ) (hj : j+l ≤ n) : Fin l ↪ Fin n where
     change j+a.val=j+b.val at he
     omega
 
-def intervalLift (n l j : ℕ) (hj : j+l ≤ n) (A : Op d l) : Op d n :=
+noncomputable def intervalLift (n l j : ℕ) (hj : j+l ≤ n) (A : Op d l) : Op d n :=
   localEmbed (intervalSites n l j hj) A
 
 theorem intervalLastSites (n l j : ℕ) (hj : j+l ≤ n) :
@@ -35,7 +35,6 @@ theorem intervalLastSites (n l j : ℕ) (hj : j+l ≤ n) :
 theorem intervalFirstSites (n l j : ℕ) (hj : j+l ≤ n) :
     (intervalSites n l j hj).trans (firstSites n)=intervalSites (n+1) l (j+1) (by omega) := by
   ext a
-  apply Fin.ext
   change j+a.val+1=j+1+a.val
   omega
 
@@ -56,7 +55,6 @@ theorem intervalWhole (l : ℕ) (A : Op d l) : intervalLift l l 0 (by omega) A=A
   rw [localEntry]
   have hs : intervalSites l l 0 (by omega) = Function.Embedding.refl (Fin l) := by
     ext i
-    apply Fin.ext
     change 0+i.val=i.val
     omega
   rw [hs]
@@ -109,7 +107,8 @@ theorem centeredIntervalValue (N m : ℕ) (hm : m ≤ N)
     by_cases he : m=N+1
     · subst m
       rw [LTI.Chain.centeredRestrictionTop]
-      simpa only [Nat.sub_self] using (congrArg (expectation rho) (intervalWhole (2*(N+1)+1) A)).symm
+      have hi : N+1-(N+1)=0 := by omega
+      rw [hi,intervalWhole]
     · have hle : m ≤ N := by omega
       rw [LTI.Chain.centeredRestrictionBelow N m rho hle,ih m hle (centerTrace N rho) A]
       rw [LTI.RelativeSelection.centerTraceTwo]
@@ -120,7 +119,6 @@ theorem centeredIntervalValue (N m : ℕ) (hm : m ≤ N)
       unfold intervalLift
       congr 1
       ext a
-      apply Fin.ext
       change (N-m)+1+a.val=(N+1-m)+a.val
       omega
 
