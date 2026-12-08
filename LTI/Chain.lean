@@ -508,6 +508,198 @@ theorem centerTraceEntry (m : ℕ) (ρ : Op d (2*(m+1)+1))
 
 end MatrixBridge
 
+section FiniteMarginalConstruction
+
+open Filter
+open scoped Topology ComplexOrder MatrixOrder Matrix.Norms.L2Operator
+variable [DecidableEq d]
+
+set_option maxHeartbeats 1000000
+
+/-- All centered restrictions of a single finite-volume matrix.
+Unavailable larger volumes are padded by zero, not by arbitrary states. -/
+def centeredRestriction : (N : ℕ) → Op d (2*N+1) → CenteredFamily d
+  | 0, ρ => fun m =>
+      if hm : m = 0 then cast (congrArg (fun k : ℕ => Op d (2*k+1)) hm.symm) ρ else 0
+  | N+1, ρ => fun m =>
+      if hm : m = N+1 then cast (congrArg (fun k : ℕ => Op d (2*k+1)) hm.symm) ρ
+      else centeredRestriction N (centerTrace N ρ) m
+
+theorem centeredRestrictionTop (N : ℕ) (ρ : Op d (2*N+1)) :
+    centeredRestriction N ρ N = ρ := by
+  cases N <;> simp [centeredRestriction]
+
+theorem centeredRestrictionBelow (N m : ℕ) (ρ : Op d (2*(N+1)+1))
+    (hm : m ≤ N) :
+    centeredRestriction (N+1) ρ m = centeredRestriction N (centerTrace N ρ) m := by
+  simp only [centeredRestriction, dif_neg (show m ≠ N+1 by omega)]
+
+theorem centeredRestrictionAbove (N m : ℕ) (ρ : Op d (2*N+1))
+    (hm : N < m) : centeredRestriction N ρ m = 0 := by
+  induction N generalizing m with
+  | zero =>
+      simp [centeredRestriction, show m ≠ 0 by omega]
+  | succ N ih =>
+      simp only [centeredRestriction, dif_neg (show m ≠ N+1 by omega)]
+      exact ih m (centerTrace N ρ) (by omega)
+
+/-- Every available marginal has the same trace as the original
+finite-volume matrix and remains positive. -/
+theorem centeredRestrictionState (N m : ℕ) (ρ : Op d (2*N+1))
+    (hp : Positive ρ) (hm : m ≤ N) :
+    Positive (centeredRestriction N ρ m) ∧
+      Matrix.trace (centeredRestriction N ρ m) = Matrix.trace ρ := by
+  induction N generalizing m with
+  | zero =>
+      have he : m = 0 := by omega
+      subst m
+      rw [centeredRestrictionTop]
+      exact ⟨hp, rfl⟩
+  | succ N ih =>
+      by_cases he : m = N+1
+      · subst m
+        rw [centeredRestrictionTop]
+        exact ⟨hp, rfl⟩
+      · rw [centeredRestrictionBelow N m ρ (by omega)]
+        obtain ⟨hpos, htr⟩ := ih m (centerTrace N ρ) (centerTracePositive N ρ hp) (by omega)
+        exact ⟨hpos, htr.trans (centerTraceTrace N ρ)⟩
+
+/-- Exact finite-volume consistency at every available pair of
+consecutive centered intervals. -/
+theorem centeredRestrictionCons (N m : ℕ) (ρ : Op d (2*N+1))
+    (hm : m < N) :
+    centerTrace m (centeredRestriction N ρ (m+1)) =
+      centeredRestriction N ρ m := by
+  induction N generalizing m with
+  | zero => omega
+  | succ N ih =>
+      by_cases he : m = N
+      · subst m
+        rw [centeredRestrictionTop, centeredRestrictionBelow N N ρ (le_refl N),
+          centeredRestrictionTop]
+      · rw [centeredRestrictionBelow N (m+1) ρ (by omega),
+          centeredRestrictionBelow N m ρ (by omega)]
+        exact ih m (centerTrace N ρ) (by omega)
+
+/-- Real nonnegative scaling of the explicit finite density matrix. -/
+theorem positiveRealScale (ρ : Op d n) (hp : Positive ρ)
+    (a : ℝ) (ha : 0 ≤ a) : Positive ((a : ℂ) • ρ) := by
+  apply (positiveIffPSD _).mpr
+  apply ((positiveIffPSD ρ).mp hp).smul
+  exact Complex.nonneg_iff.mpr ⟨by simpa using ha, by simp⟩
+
+theorem expectationRealScale (ρ H : Op d n) (a : ℝ) :
+    expectation ((a : ℂ) • ρ) H = a * expectation ρ H := by
+  rw [expectationTrace, expectationTrace, Matrix.smul_mul, Matrix.trace_smul]
+  simp [smul_eq_mul, Complex.mul_re]
+
+theorem centerTraceScale (m : ℕ) (ρ : Op d (2*(m+1)+1)) (a : ℂ) :
+    centerTrace m (a • ρ) = a • centerTrace m ρ := by
+  ext x y
+  simp [centerTrace, Matrix.smul_apply, smul_eq_mul, Finset.mul_sum]
+
+/-- Normalize the finite-volume marginals by their common real trace.
+The trace is a parameter so the exact original trace equation can be
+retained as a separate hypothesis. -/
+noncomputable def normalizedRestriction (N : ℕ) (ρ : Op d (2*N+1))
+    (t : ℝ) : CenteredFamily d :=
+  fun m => ((t⁻¹ : ℝ) : ℂ) • centeredRestriction N ρ m
+
+theorem normalizedRestrictionState (N m : ℕ) (ρ : Op d (2*N+1))
+    (t : ℝ) (ht : 0 < t) (hp : Positive ρ) (htr : Matrix.trace ρ = (t : ℂ))
+    (hm : m ≤ N) :
+    Positive (normalizedRestriction N ρ t m) ∧
+      Matrix.trace (normalizedRestriction N ρ t m) = 1 := by
+  obtain ⟨hpos, htrace⟩ := centeredRestrictionState N m ρ hp hm
+  constructor
+  · exact positiveRealScale _ hpos _ (inv_nonneg.mpr ht.le)
+  · have htC : (t : ℂ) ≠ 0 := by exact_mod_cast (ne_of_gt ht)
+    simp [normalizedRestriction, Matrix.trace_smul, htrace, htr, smul_eq_mul, htC]
+
+theorem normalizedRestrictionCons (N m : ℕ) (ρ : Op d (2*N+1))
+    (t : ℝ) (hm : m < N) :
+    centerTrace m (normalizedRestriction N ρ t (m+1)) =
+      normalizedRestriction N ρ t m := by
+  unfold normalizedRestriction
+  rw [centerTraceScale, centeredRestrictionCons N m ρ hm]
+
+theorem normalizedRestrictionEntry (N m : ℕ) (ρ : Op d (2*N+1))
+    (t : ℝ) (ht : 0 < t) (hp : Positive ρ) (htr : Matrix.trace ρ = (t : ℂ))
+    (x y : Word d (2*m+1)) : ‖normalizedRestriction N ρ t m x y‖ ≤ 1 := by
+  by_cases hm : m ≤ N
+  · obtain ⟨hpos, htrace⟩ := normalizedRestrictionState N m ρ t ht hp htr hm
+    exact normalizedPositiveEntry _ hpos htrace x y
+  · have hz := centeredRestrictionAbove N m ρ (by omega)
+    simp [normalizedRestriction, hz]
+
+/-- The compactness contradiction applied to a sequence of ACTUAL
+finite-volume matrices of bounded, nonzero mass. Compatibility,
+normalization and entry bounds are now conclusions of the explicit
+restriction construction, not independent hypotheses.
+
+The remaining physical input is to construct these matrices from
+positive LTI counterexamples by support compression and prove the
+trace bound and local-observable conditions below. -/
+theorem noFiniteAnomalousSequence
+    (h : Matrix (d × d) (d × d) ℂ) (ω : CenteredFamily d)
+    (hunique : ∀ F : CenteredFamily d, InfiniteFF h F → F = ω)
+    (m₀ : ℕ) (q : Op d (2*m₀+1)) (hq : expectation (ω m₀) q = 0)
+    (τ : (N : ℕ) → Op d (2*N+1)) (t : ℕ → ℝ) (M : ℝ)
+    (hM : 0 < M)
+    (hp : ∀ N, Positive (τ N))
+    (htr : ∀ N, Matrix.trace (τ N) = (t N : ℂ))
+    (hmass : ∀ N, 1 ≤ t N ∧ t N ≤ M)
+    (henergy : ∀ m j, j+1 < 2*m+1 →
+      Tendsto (fun N => expectation (centeredRestriction N (τ N) m)
+        (bond h (2*m+1) j)) atTop (𝓝 0))
+    (hparent : ∀ᶠ N in atTop, expectation (centeredRestriction N (τ N) m₀) q = 1) :
+    False := by
+  let ρ : ℕ → CenteredFamily d := fun N => normalizedRestriction N (τ N) (t N)
+  have ht (N : ℕ) : 0 < t N := lt_of_lt_of_le (by norm_num) (hmass N).1
+  have hi (N : ℕ) : 0 ≤ (t N)⁻¹ := inv_nonneg.mpr (ht N).le
+  have hi1 (N : ℕ) : (t N)⁻¹ ≤ 1 := by
+    calc
+      (t N)⁻¹ = (t N)⁻¹ * 1 := by ring
+      _ ≤ (t N)⁻¹ * t N := mul_le_mul_of_nonneg_left (hmass N).1 (hi N)
+      _ = 1 := inv_mul_cancel₀ (ne_of_gt (ht N))
+  have hbound (N m : ℕ) (x y : Word d (2*m+1)) : ‖ρ N m x y‖ ≤ 1 :=
+    normalizedRestrictionEntry N m (τ N) (t N) (ht N) (hp N) (htr N) x y
+  have hstate (m : ℕ) : ∀ᶠ N in atTop, Positive (ρ N m) ∧ Matrix.trace (ρ N m) = 1 := by
+    filter_upwards [eventually_ge_atTop m] with N hm
+    exact normalizedRestrictionState N m (τ N) (t N) (ht N) (hp N) (htr N) hm
+  have hcons (m : ℕ) : ∀ᶠ N in atTop, centerTrace m (ρ N (m+1)) = ρ N m := by
+    filter_upwards [eventually_ge_atTop (m+1)] with N hm
+    exact normalizedRestrictionCons N m (τ N) (t N) (by omega)
+  have he (m j : ℕ) (hj : j+1 < 2*m+1) :
+      Tendsto (fun N => expectation (ρ N m) (bond h (2*m+1) j)) atTop (𝓝 0) := by
+    have H := henergy m j hj
+    rw [Metric.tendsto_atTop] at H ⊢
+    intro ε hε
+    obtain ⟨N₀, hN₀⟩ := H ε hε
+    refine ⟨N₀, fun N hN => ?_⟩
+    have hh := hN₀ N hN
+    rw [Real.dist_eq, sub_zero] at hh ⊢
+    change |expectation ((((t N)⁻¹ : ℝ) : ℂ) • centeredRestriction N (τ N) m)
+      (bond h (2*m+1) j)| < ε
+    rw [expectationRealScale, abs_mul, abs_of_nonneg (hi N)]
+    calc
+      _ ≤ 1 * |expectation (centeredRestriction N (τ N) m)
+          (bond h (2*m+1) j)| :=
+        mul_le_mul_of_nonneg_right (hi1 N) (abs_nonneg _)
+      _ < ε := by simpa using hh
+  have hl : ∀ᶠ N in atTop, 1/M ≤ expectation (ρ N m₀) q := by
+    filter_upwards [hparent] with N hN
+    change 1/M ≤ expectation ((((t N)⁻¹ : ℝ) : ℂ) • centeredRestriction N (τ N) m₀) q
+    rw [expectationRealScale, hN, mul_one]
+    apply (div_le_iff₀ hM).mpr
+    calc
+      1 = (t N)⁻¹ * t N := (inv_mul_cancel₀ (ne_of_gt (ht N))).symm
+      _ ≤ (t N)⁻¹ * M := mul_le_mul_of_nonneg_left (hmass N).2 (hi N)
+  exact noAnomalousMarginals h ω hunique m₀ q hq ρ hbound hstate hcons he
+    (1/M) (div_pos (by norm_num) hM) hl
+
+end FiniteMarginalConstruction
+
 end LTI.Chain
 
 #print axioms LTI.Chain.partialTraceLeftPairing
@@ -540,3 +732,16 @@ end LTI.Chain
 #print axioms LTI.Chain.traceLastTrace
 #print axioms LTI.Chain.centerTraceTrace
 #print axioms LTI.Chain.centerTraceEntry
+
+#print axioms LTI.Chain.centeredRestrictionTop
+#print axioms LTI.Chain.centeredRestrictionBelow
+#print axioms LTI.Chain.centeredRestrictionAbove
+#print axioms LTI.Chain.centeredRestrictionState
+#print axioms LTI.Chain.centeredRestrictionCons
+#print axioms LTI.Chain.positiveRealScale
+#print axioms LTI.Chain.expectationRealScale
+#print axioms LTI.Chain.centerTraceScale
+#print axioms LTI.Chain.normalizedRestrictionState
+#print axioms LTI.Chain.normalizedRestrictionCons
+#print axioms LTI.Chain.normalizedRestrictionEntry
+#print axioms LTI.Chain.noFiniteAnomalousSequence
