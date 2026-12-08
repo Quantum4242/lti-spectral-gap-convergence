@@ -169,11 +169,18 @@ theorem cpMinorization (A : W → Mat D D) (l : ℝ) (hl : 0 ≤ l)
     change _ * (starRingEnd ℂ) _ = _
     rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
   rw [hy, gramTraceMass, smul_eq_mul, ← Complex.ofReal_mul, ← Complex.ofReal_sub]
+  have hb := gramMinorization A l hG (fun j i => B i j) y
+  have hr : 0 ≤ (∑ j : D, ∑ w : W, ‖amplitude A w (fun i => B i j) y‖ ^ 2) -
+      l * (∑ j : D, mass (fun i => B i j)) * mass y := sub_nonneg.mpr hb
   refine Complex.nonneg_iff.mpr ⟨?_, ?_⟩
-  · have hb := gramMinorization A l hG (fun j i => B i j) y
-    have hr := sub_nonneg.mpr hb
-    simpa [Complex.ofReal_sub, Complex.sub_re, Complex.ofReal_sum, Complex.ofReal_re] using hr
-  · simp
+  · first
+    | simpa only [Complex.ofReal_re] using hr
+    | simpa only [Complex.ofReal_sub, Complex.sub_re, Complex.ofReal_sum,
+        ← Complex.ofReal_pow, Complex.ofReal_re, sub_nonneg] using hb
+  · first
+    | simp only [Complex.ofReal_im]
+    | simp only [Complex.ofReal_sub, Complex.sub_im, Complex.ofReal_sum,
+        ← Complex.ofReal_pow, Complex.ofReal_im, Finset.sum_const_zero, sub_zero]
 
 noncomputable def cpLinear (A : W → Mat D D) : Mat D D →ₗ[ℂ] Mat D D where
   toFun := cpMap A
