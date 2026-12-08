@@ -22,7 +22,7 @@ theorem localEmbedFaithful {A G : Type*} [Fintype A] [Fintype G] [DecidableEq A]
   rw [LTI.PhysicalPeriodicBond.embedAsTensor] at h
   change LTI.MPS.tensorBlock (1 : Mat (Config (Outside e) d)) H
     (E (E.symm (u,x))) (E (E.symm (u,y))) = 0 at h
-  simpa only [Equiv.apply_symm_apply,LTI.MPS.tensorBlock,Matrix.of_apply,Matrix.one_apply_eq,one_mul] using h
+  simpa only [Equiv.apply_symm_apply,LTI.MPS.tensorBlock,Matrix.of_apply,Matrix.one_apply_eq,one_mul,Matrix.zero_apply] using h
 
 theorem bondNonzero (h : Mat (d × d)) (hh : h≠0) (n j : ℕ) (hj : j+1<n) :
     bond h n j ≠ 0 := by

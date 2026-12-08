@@ -47,11 +47,17 @@ theorem cycleLiftPositive (H : Mat (Window P Q U) (Window P Q U)) (hH : H.PosSem
   let e : I × Window P Q U ≃ Output P Q U I :=
     (Equiv.prodComm I (Window P Q U)).trans LTI.SewnBoundary.cycleOrder.symm
   have he : cycleLift (I := I) H = LTI.Chain.liftAlong e H := by
+    classical
     ext x y
+    unfold cycleLift LTI.Chain.liftAlong
+    simp only [Matrix.of_apply]
     change (if (LTI.SewnBoundary.cycleOrder x).2=(LTI.SewnBoundary.cycleOrder y).2 then
       H (LTI.SewnBoundary.cycleOrder x).1 (LTI.SewnBoundary.cycleOrder y).1 else 0) = _
-    change _ = (if (e.symm x).1=(e.symm y).1 then H (e.symm x).2 (e.symm y).2 else 0)
-    rfl
+    by_cases h : (LTI.SewnBoundary.cycleOrder x).2=(LTI.SewnBoundary.cycleOrder y).2
+    · simp only [e, Equiv.symm_trans, Equiv.symm_symm, Equiv.trans_apply,
+        Equiv.prodComm_symm, Equiv.prodComm_apply, Prod.swap, if_pos h]
+    · simp only [e, Equiv.symm_trans, Equiv.symm_symm, Equiv.trans_apply,
+        Equiv.prodComm_symm, Equiv.prodComm_apply, Prod.swap, if_neg h]
   rw [he]
   exact LTI.ParentWindowGap.liftPositive _ _ hH
 
@@ -70,7 +76,7 @@ theorem bufferAnnihilatesBranch {V : Type*} [Fintype V] [DecidableEq V]
   change (bufferLift C).mulVec (fun x => K x z) ((lr,q),v)=0
   rw [bufferLiftAction]
   let f : P × P → ℂ := fun x => if (x,v)=z then 1 else 0
-  have he (s : Q) : K ((lr,s),v) =
+  have he (s : Q) : K ((lr,s),v) z =
       ∑ ab : Pair D, LTI.BufferedExcitation.krausCoefficient W G p eta beta f j lr ab * B s ab := by
     let w : (P × P) × V → ℂ := fun x => if x=z then 1 else 0
     have hcol : ∀ y, K y z=K.mulVec w y := by
@@ -79,7 +85,7 @@ theorem bufferAnnihilatesBranch {V : Type*} [Fintype V] [DecidableEq V]
       simp [w]
     rw [hcol,LTI.PhysicalSewing.exteriorAction]
     exact LTI.BufferedExcitation.krausFactor W B G p eta beta f j lr s
-  change (∑ s : Q, C q s * K ((lr,s),v))=0
+  change (∑ s : Q, C q s * K ((lr,s),v) z)=0
   simp only [he,Finset.mul_sum]
   rw [Finset.sum_comm]
   apply Finset.sum_eq_zero
@@ -151,8 +157,8 @@ theorem actualBufferedBounds (T : Tensor P D) (B : Tensor Q D) (A : Tensor U D)
     LTI.WindowSupport.actualBoundaryOnSupport T B A H hzH TL TR SL SR hL hR hSL hSR
       G p hGW hpW eta c hreset (V.mulVec beta) J Pg hPg j
   have hzV : C*V=0 := by dsimp [V]; rw [← Matrix.mul_assoc,hzC,Matrix.zero_mul]
-  have hbuf (j : Pair D ⊕ Unit) : (bufferLift C)*exterior (K j)=0 :=
-    bufferAnnihilatesBranch W V G p eta beta C hzV j
+  have hbuf (j : Pair D ⊕ Unit) : (bufferLift (X := P × P) (V := U × (I × U)) C)*exterior (K j)=0 :=
+    bufferAnnihilatesBranch (V := U × (I × U)) W V G p eta beta C hzV j
   exact LTI.SewingEnergyAssembly.bufferedEnergyBounds (fun j => exterior (K j)) rho Pg
     (interior (P × P) F) (interior ((P × P) × Q) F) (cycleLift H) (bufferLift C)
     a b M e hrho hP hPP (interiorPositive F hF) (cycleLiftPositive H hH)
