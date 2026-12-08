@@ -23,13 +23,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          lake env lean LTI.lean 2>&1 | tee lean-audit.log
+          status=0
+          : > lean-audit.log
+          for f in LTI.lean LTI/MPS.lean LTI/Chain.lean; do
+            lake env lean "$f" 2>&1 | tee -a lean-audit.log || status=1
+          done
+          test "$status" -eq 0
           if grep -Eq 'sorryAx|declaration uses .sorry.|error:' lean-audit.log; then exit 1; fi
           python3 - <<'PY'
           import re
           s = open('lean-audit.log').read()
           reports = re.findall(r"depends on axioms: \[([^\]]*)\]", s)
-          assert len(reports) == 9, reports
+          assert len(reports) == 13, reports
           for report in reports:
               assert set(report.replace(',', ' ').split()) <= {'propext', 'Classical.choice', 'Quot.sound'}, report
           PY

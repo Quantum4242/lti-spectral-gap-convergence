@@ -17,3 +17,7 @@ LTI.lean proves conditional real-number and finite-sum lemmas from the candidate
 - Full axiom audit and priority search.
 
 No external review or full Lean verification yet. Repository is private for research validation.
+
+## Checkpoint 2 and 3
+
+Run 47996241128: all nine scalar and real reset/Gram lemmas compiled and passed the standard-axiom audit. See the linked workflow log. Stage 3 introduces actual complex matrix tensors and unnormalized chain operators. The three new MPS results concern contraction, context annihilation, and complex reset mass. The chain module defines physical words, partial traces, exact local consistency, positive matrices, embedded bonds, and the dual objective. The pairing identity is a first step toward proving shifted expectations. These do not yet establish the physical Gram bounds, compactness comparison, or convergence theorem. Stage 3 status: pending CI.
