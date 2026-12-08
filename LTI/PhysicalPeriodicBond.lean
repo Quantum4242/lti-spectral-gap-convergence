@@ -34,7 +34,6 @@ noncomputable def splitSites (e : A ↪ G) : Config G d ≃ Config (Outside e) d
       apply Prod.ext
       · funext i
         simp only [dif_neg i.property]
-        rfl
       · funext a
         have hi : e a ∈ Set.range e := ⟨a,rfl⟩
         simp only [dif_pos hi]
@@ -90,10 +89,10 @@ theorem embedAsTensor (e : A ↪ G) (H : Mat (Config A d)) :
       H (fun a => x (e a)) (fun a => y (e a))
   by_cases ho : ∀ i : G, i ∉ Set.range e → x i=y i
   · have h := (outsideIff e x y).mpr ho
-    simp [ho,Matrix.one_apply,h]
+    simp only [if_pos ho, Matrix.one_apply, if_pos h, one_mul]
   · have h : (fun i : Outside e => x i.val) ≠ (fun i : Outside e => y i.val) :=
       fun h => ho ((outsideIff e x y).mp h)
-    simp [ho,Matrix.one_apply,h]
+    simp only [if_neg ho, Matrix.one_apply, if_neg h, zero_mul]
 
 theorem localPositive (e : A ↪ G) (H : Mat (Config A d)) (hH : H.PosSemidef) :
     (localEmbed e H).PosSemidef := by
@@ -204,16 +203,16 @@ theorem disjointLeft (e : A ↪ G) (f : B ↪ G) (hd : ∀ a b, e a ≠ f b)
   · have ho := (outsideIff (unionEmbedding e f hd) x y).mpr hO
     by_cases hB : (fun b : B => x (f b))=(fun b : B => y (f b))
     · have he := (outsideLeft e f hd x y).mpr ⟨hO,hB⟩
-      simp [he,ho,hB,Matrix.one_apply]
+      simp only [if_pos he, if_pos ho, if_pos hB, Matrix.one_apply, one_mul, mul_one]
     · have he : ¬ (∀ i : G, i ∉ Set.range e → x i=y i) :=
         fun he => hB ((outsideLeft e f hd x y).mp he).2
-      simp [he,ho,hB,Matrix.one_apply]
+      simp only [if_neg he, if_pos ho, if_neg hB, Matrix.one_apply, one_mul, mul_zero]
   · have ho : (fun i : Outside (unionEmbedding e f hd) => x i.val) ≠
         (fun i : Outside (unionEmbedding e f hd) => y i.val) :=
       fun h => hO ((outsideIff _ x y).mp h)
     have he : ¬ (∀ i : G, i ∉ Set.range e → x i=y i) :=
       fun he => hO ((outsideLeft e f hd x y).mp he).1
-    simp [he,ho,Matrix.one_apply]
+    simp only [if_neg he, if_neg ho, Matrix.one_apply, zero_mul]
 
 theorem disjointRight (e : A ↪ G) (f : B ↪ G) (hd : ∀ a b, e a ≠ f b)
     (K : Mat (Config B d)) :
@@ -230,16 +229,16 @@ theorem disjointRight (e : A ↪ G) (f : B ↪ G) (hd : ∀ a b, e a ≠ f b)
   · have ho := (outsideIff (unionEmbedding e f hd) x y).mpr hO
     by_cases hA : (fun a : A => x (e a))=(fun a : A => y (e a))
     · have he := (outsideRight e f hd x y).mpr ⟨hO,hA⟩
-      simp [he,ho,hA,Matrix.one_apply]
+      simp only [if_pos he, if_pos ho, if_pos hA, Matrix.one_apply, one_mul, mul_one]
     · have he : ¬ (∀ i : G, i ∉ Set.range f → x i=y i) :=
         fun he => hA ((outsideRight e f hd x y).mp he).2
-      simp [he,ho,hA,Matrix.one_apply]
+      simp only [if_neg he, if_pos ho, if_neg hA, Matrix.one_apply, one_mul, zero_mul]
   · have ho : (fun i : Outside (unionEmbedding e f hd) => x i.val) ≠
         (fun i : Outside (unionEmbedding e f hd) => y i.val) :=
       fun h => hO ((outsideIff _ x y).mp h)
     have he : ¬ (∀ i : G, i ∉ Set.range f → x i=y i) :=
       fun he => hO ((outsideRight e f hd x y).mp he).1
-    simp [he,ho,Matrix.one_apply]
+    simp only [if_neg he, if_neg ho, Matrix.one_apply, zero_mul]
 
 theorem jointMul (e : A ↪ G) (f : B ↪ G) (hd : ∀ a b, e a ≠ f b)
     (T U : Mat (Config A d × Config B d)) :

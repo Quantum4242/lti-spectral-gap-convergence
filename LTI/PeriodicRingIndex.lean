@@ -25,7 +25,7 @@ def firstSites (n : ℕ) : Fin n ↪ Fin (n+1) := ⟨Fin.succ,by
 def lastSites (n : ℕ) : Fin n ↪ Fin (n+1) := ⟨Fin.castSucc,by
   intro a b h
   apply Fin.ext
-  exact congrArg Fin.val h⟩
+  exact congrArg (fun x : Fin (n+1) => x.val) h⟩
 
 theorem windowFirst (n : ℕ) (hn : n+1 ≤ N) (i : ZMod N) :
     (firstSites n).trans (window N (n+1) hn i)=window N n (by omega) (i+1) := by
@@ -81,8 +81,8 @@ theorem offsetDisjoint (n : ℕ) (hn : 2*n+1 ≤ N) :
 
 theorem stepNonzero (hN : 2 ≤ N) : (1 : ZMod N) ≠ 0 := by
   intro h
-  have hv := congrArg ZMod.val h
-  change (↑(1 : ℕ) : ZMod N).val = (0 : ZMod N).val at hv
+  have he : ((1 : ℕ) : ZMod N) = 0 := by simpa only [Nat.cast_one] using h
+  have hv := congrArg ZMod.val he
   rw [ZMod.val_natCast_of_lt (by omega : 1 < N),ZMod.val_zero] at hv
   omega
 end LTI.PeriodicRingIndex

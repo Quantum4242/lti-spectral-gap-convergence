@@ -57,13 +57,19 @@ theorem liftFirstLast {n : ℕ} (H : Op d n) :
   have h₁ : liftFirst (liftLast H) (Fin.cons a (Fin.snoc s b)) (Fin.cons c (Fin.snoc t f)) =
       (if a=c then (if b=f then H s t else 0) else 0) := by
     simp [liftFirst,liftLast,liftAlong]
-  rw [h₁, show Fin.cons a (Fin.snoc s b)=Fin.snoc (Fin.cons a s) b from Fin.cons_snoc_eq_snoc_cons a s b,
-    show Fin.cons c (Fin.snoc t f)=Fin.snoc (Fin.cons c t) f from Fin.cons_snoc_eq_snoc_cons c t f]
+  have ha : (Fin.cons a (Fin.snoc s b) : Word d (n+2)) = Fin.snoc (Fin.cons a s) b :=
+    Fin.cons_snoc_eq_snoc_cons a s b
+  have hc : (Fin.cons c (Fin.snoc t f) : Word d (n+2)) = Fin.snoc (Fin.cons c t) f :=
+    Fin.cons_snoc_eq_snoc_cons c t f
   have h₂ : liftLast (liftFirst H) (Fin.snoc (Fin.cons a s) b) (Fin.snoc (Fin.cons c t) f) =
       (if b=f then (if a=c then H s t else 0) else 0) := by
     simp [liftFirst,liftLast,liftAlong]
-  rw [h₂]
-  by_cases h : a=c <;> by_cases h' : b=f <;> simp [h,h']
+  calc
+    _ = (if a=c then (if b=f then H s t else 0) else 0) := h₁
+    _ = (if b=f then (if a=c then H s t else 0) else 0) := by
+      by_cases h : a=c <;> by_cases h' : b=f <;> simp [h,h']
+    _ = liftLast (liftFirst H) (Fin.snoc (Fin.cons a s) b) (Fin.snoc (Fin.cons c t) f) := h₂.symm
+    _ = _ := congrArg₂ (liftLast (liftFirst H)) ha.symm hc.symm
 
 def parentTerm {k : ℕ} (q : Op d (k+1)) : (n j : ℕ) → Op d (k+n+1)
   | 0, 0 => q
@@ -74,7 +80,10 @@ def parentTerm {k : ℕ} (q : Op d (k+1)) : (n j : ℕ) → Op d (k+n+1)
 theorem parentTermSnoc {k : ℕ} (q : Op d (k+1)) (n j : ℕ) (hj : j ≤ n) :
     parentTerm q (n+1) j=liftLast (parentTerm q n j) := by
   induction n generalizing j with
-  | zero => have h : j=0 := by omega; subst j; rfl
+  | zero =>
+    have h : j=0 := by omega
+    subst j
+    rfl
   | succ n ih =>
     cases j with
     | zero => rfl
