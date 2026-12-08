@@ -1,7 +1,15 @@
 name: Lean partial proof audit
 on:
   push:
+    paths:
+      - '**/*.lean'
+      - 'lean-toolchain'
+      - 'lakefile.toml'
+      - '.github/workflows/lean.yml'
   workflow_dispatch:
+concurrency:
+  group: lean-audit-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -33,10 +41,15 @@ jobs:
           python3 - <<'PY'
           import re
           s = open('lean-audit.log').read()
-          reports = re.findall(r"depends on axioms: \[([^\]]*)\]", s)
-          assert len(reports) == 38, reports
-          for report in reports:
-              assert set(report.replace(',', ' ').split()) <= {'propext', 'Classical.choice', 'Quot.sound'}, report
+          reports = re.findall(r"^'(LTI\.[^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)\s*$", s, re.M)
+          from pathlib import Path
+          expected = set()
+          for file in [Path('LTI.lean'), *Path('LTI').glob('*.lean')]:
+              expected.update(re.findall(r'^#print axioms (LTI\.\S+)', file.read_text(), re.M))
+          assert len(expected) == 45, expected
+          assert len(reports) == len(expected) and {name for name, _ in reports} == expected, reports
+          for name, report in reports:
+              assert set(report.replace(',', ' ').split()) <= {'propext', 'Classical.choice', 'Quot.sound'}, (name, report)
           PY
       - uses: actions/upload-artifact@v4
         if: always()

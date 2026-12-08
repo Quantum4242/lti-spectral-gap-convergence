@@ -322,7 +322,11 @@ end UniqueGroundState
 
 section MatrixBridge
 
-open scoped ComplexOrder MatrixOrder
+set_option maxHeartbeats 1000000
+
+open scoped ComplexOrder MatrixOrder Matrix.Norms.L2Operator
+
+variable [DecidableEq d]
 
 /-- The concrete positivity used by finite LTI feasibility agrees with
 Mathlib's positive semidefinite predicate. -/
@@ -337,7 +341,7 @@ theorem positiveIffPSD (ρ : Op d n) : Positive ρ ↔ ρ.PosSemidef := by
     apply Matrix.posSemidef_iff_dotProduct_mulVec.mpr
     refine ⟨hh, ?_⟩
     intro v
-    apply RCLike.nonneg_iff.mpr
+    apply Complex.nonneg_iff.mpr
     constructor
     · simpa [dotProduct, Matrix.mulVec, Finset.mul_sum, mul_assoc] using h.2 v
     · have he := hh.star_dotProduct_mulVec_comm v v
@@ -363,15 +367,14 @@ theorem expectationPSDNonneg (ρ H : Op d n)
     0 ≤ expectation ρ H := by
   obtain ⟨B, hB⟩ :=
     CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hρ.nonneg
-  rw [expectationTrace, hB, Matrix.star_eq_conjTranspose, Matrix.trace_mul_comm,
-    ← Matrix.mul_assoc]
-  exact (RCLike.nonneg_iff.mp (hH.mul_mul_conjTranspose_same B).trace_nonneg).1
+  rw [expectationTrace, hB, Matrix.star_eq_conjTranspose, Matrix.mul_assoc,
+    Matrix.trace_mul_comm B.conjTranspose]
+  exact (Complex.nonneg_iff.mp (hH.mul_mul_conjTranspose_same B).trace_nonneg).1
 
 /-- Compress by the complement of a Hermitian support projection. -/
 theorem compressedPositive (ρ P : Op d n) (hρ : Positive ρ)
     (hP : P.IsHermitian) :
     Positive ((1-P) * ρ * (1-P)) := by
-  classical
   apply (positiveIffPSD _).mpr
   have hX : (1-P).conjTranspose = 1-P := by
     simp [Matrix.conjTranspose_sub, hP.eq]
@@ -383,15 +386,13 @@ for every local operator annihilating the MPS support on both sides. -/
 theorem compressedExpectation (ρ P H : Op d n)
     (hL : P * H = 0) (hR : H * P = 0) :
     expectation ((1-P) * ρ * (1-P)) H = expectation ρ H := by
-  classical
   rw [expectationTrace, expectationTrace]
-  congr 1
+  apply congrArg Complex.re
   calc
     Matrix.trace ((1-P) * ρ * (1-P) * H) =
-        Matrix.trace (ρ * ((1-P) * H * (1-P))) := by
-      rw [Matrix.mul_assoc (1-P) ρ (1-P), Matrix.mul_assoc (1-P) (ρ * (1-P)) H,
-        Matrix.trace_mul_comm (1-P), Matrix.mul_assoc (ρ * (1-P)) H,
-        Matrix.mul_assoc ρ (1-P), Matrix.mul_assoc ρ ((1-P) * H)]
+        Matrix.trace ((1-P) * (ρ * ((1-P) * H))) := by simp only [Matrix.mul_assoc]
+    _ = Matrix.trace ((ρ * ((1-P) * H)) * (1-P)) := Matrix.trace_mul_comm _ _
+    _ = Matrix.trace (ρ * ((1-P) * H * (1-P))) := by simp only [Matrix.mul_assoc]
     _ = Matrix.trace (ρ * H) := by rw [complementCompression P H hL hR]
 
 /-- An arbitrary normalized positive matrix admits a normalized Gram
@@ -409,9 +410,101 @@ theorem normalizedPositiveEntry (ρ : Op d n)
     have hre := congrArg Complex.re ht
     rw [hB] at hre
     simpa [Matrix.trace, Matrix.mul_apply, Complex.mul_conj,
-      Complex.normSq_eq_norm_sq] using hre
+      Complex.normSq_eq_norm_sq, ← Complex.ofReal_pow] using hre
   rw [hB]
   exact normalizedGramEntry B htr x y
+
+/-- Discarding the first site preserves positivity, by summing positive
+principal submatrices. -/
+theorem traceFirstPositive (ρ : Op d (n+1)) (hρ : Positive ρ) :
+    Positive (traceFirst ρ) := by
+  apply (positiveIffPSD _).mpr
+  have h : ρ.PosSemidef := (positiveIffPSD _).mp hρ
+  have he : traceFirst ρ = ∑ a : d, ρ.submatrix (Fin.cons a) (Fin.cons a) := by
+    ext x y
+    simp [traceFirst, Matrix.sum_apply, Matrix.submatrix_apply]
+  rw [he]
+  exact Matrix.posSemidef_sum _ (fun a _ => h.submatrix (Fin.cons a))
+
+/-- Discarding the last site preserves positivity. -/
+theorem traceLastPositive (ρ : Op d (n+1)) (hρ : Positive ρ) :
+    Positive (traceLast ρ) := by
+  apply (positiveIffPSD _).mpr
+  have h : ρ.PosSemidef := (positiveIffPSD _).mp hρ
+  have he : traceLast ρ = ∑ a : d, ρ.submatrix (fun x => Fin.snoc x a) (fun x => Fin.snoc x a) := by
+    ext x y
+    simp [traceLast, Matrix.sum_apply, Matrix.submatrix_apply]
+  rw [he]
+  exact Matrix.posSemidef_sum _ (fun a _ => h.submatrix (fun x => Fin.snoc x a))
+
+/-- Partial trace over the two outer sites of an odd interval preserves
+positivity. The proof does not assume translation invariance. -/
+theorem centerTracePositive (m : ℕ) (ρ : Op d (2*(m+1)+1)) (hρ : Positive ρ) :
+    Positive (centerTrace m ρ) := by
+  apply (positiveIffPSD _).mpr
+  have h : ρ.PosSemidef := (positiveIffPSD _).mp hρ
+  have he : centerTrace m ρ =
+      ∑ a : d, ∑ b : d,
+        ρ.submatrix (fun x : Word d (2*m+1) => Fin.cons a (Fin.snoc x b))
+          (fun x : Word d (2*m+1) => Fin.cons a (Fin.snoc x b)) := by
+    ext x y
+    simp [centerTrace, Matrix.sum_apply, Matrix.submatrix_apply]
+  rw [he]
+  exact Matrix.posSemidef_sum _ (fun a _ =>
+    Matrix.posSemidef_sum _ (fun b _ => h.submatrix
+      (fun x : Word d (2*m+1) => Fin.cons a (Fin.snoc x b))))
+
+/-- Trace preservation under one-site partial trace. -/
+theorem traceFirstTrace (ρ : Op d (n+1)) :
+    Matrix.trace (traceFirst ρ) = Matrix.trace ρ := by
+  classical
+  change (∑ x : Word d n, ∑ a : d, ρ (Fin.cons a x) (Fin.cons a x)) = _
+  rw [Finset.sum_comm]
+  let e : d × Word d n ≃ Word d (n+1) := Fin.consEquiv (fun _ => d)
+  calc
+    (∑ a : d, ∑ x : Word d n, ρ (Fin.cons a x) (Fin.cons a x)) =
+        ∑ p : d × Word d n, ρ (e p) (e p) := by
+          rw [Fintype.sum_prod_type]
+          rfl
+    _ = Matrix.trace ρ := e.sum_comp (fun x => ρ x x)
+
+/-- Trace preservation under the other one-site partial trace. -/
+theorem traceLastTrace (ρ : Op d (n+1)) :
+    Matrix.trace (traceLast ρ) = Matrix.trace ρ := by
+  classical
+  change (∑ x : Word d n, ∑ a : d, ρ (Fin.snoc x a) (Fin.snoc x a)) = _
+  rw [Finset.sum_comm]
+  let e : d × Word d n ≃ Word d (n+1) := Fin.snocEquiv (fun _ => d)
+  calc
+    (∑ a : d, ∑ x : Word d n, ρ (Fin.snoc x a) (Fin.snoc x a)) =
+        ∑ p : d × Word d n, ρ (e p) (e p) := by
+          rw [Fintype.sum_prod_type]
+          rfl
+    _ = Matrix.trace ρ := e.sum_comp (fun x => ρ x x)
+
+/-- Centered restriction preserves the trace; both outer-site sums
+are ordinary one-site partial traces. -/
+theorem centerTraceTrace (m : ℕ) (ρ : Op d (2*(m+1)+1)) :
+    Matrix.trace (centerTrace m ρ) = Matrix.trace ρ := by
+  classical
+  have he : centerTrace m ρ = traceLast (traceFirst ρ) := by
+    ext x y
+    change (∑ a : d, ∑ b : d, ρ (Fin.cons a (Fin.snoc x b))
+      (Fin.cons a (Fin.snoc y b))) =
+      ∑ b : d, ∑ a : d, ρ (Fin.cons a (Fin.snoc x b))
+        (Fin.cons a (Fin.snoc y b))
+    rw [Finset.sum_comm]
+  rw [he, traceLastTrace, traceFirstTrace]
+
+/-- Every normalized positive centered restriction has the entry bound
+needed for the compactness theorem. -/
+theorem centerTraceEntry (m : ℕ) (ρ : Op d (2*(m+1)+1))
+    (hp : Positive ρ) (ht : Matrix.trace ρ = 1)
+    (x y : Word d (2*m+1)) :
+    ‖centerTrace m ρ x y‖ ≤ 1 := by
+  apply normalizedPositiveEntry
+  · exact centerTracePositive m ρ hp
+  · rw [centerTraceTrace, ht]
 
 end MatrixBridge
 
@@ -439,3 +532,11 @@ end LTI.Chain
 #print axioms LTI.Chain.compressedPositive
 #print axioms LTI.Chain.compressedExpectation
 #print axioms LTI.Chain.normalizedPositiveEntry
+
+#print axioms LTI.Chain.traceFirstPositive
+#print axioms LTI.Chain.traceLastPositive
+#print axioms LTI.Chain.centerTracePositive
+#print axioms LTI.Chain.traceFirstTrace
+#print axioms LTI.Chain.traceLastTrace
+#print axioms LTI.Chain.centerTraceTrace
+#print axioms LTI.Chain.centerTraceEntry
