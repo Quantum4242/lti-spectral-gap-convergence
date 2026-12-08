@@ -1,3 +1,4 @@
+import LTI.Chain
 import LTI.LocalMoment
 import LTI.BufferedExcitation
 import LTI.PeriodicMarginal
@@ -127,14 +128,25 @@ theorem excitationSumLimit {Qn : ℕ → Type*} [∀ n, Fintype (Qn n)]
       (𝓝 (∑ j : J, ∑ i : X, energy rho ((A j i).conjTranspose*H*(A j i)))) := by
   have hc : Continuous (fun R : Mat P P => ∑ j : J, ∑ i : X,
       energy R ((A j i).conjTranspose*H*(A j i))) := by
-    apply continuous_finset_sum
-    intro j _
-    apply continuous_finset_sum
-    intro i _
-    exact energyContinuous _
+    have hs (j : J) : Continuous (fun R : Mat P P =>
+        ∑ i : X, energy R ((A j i).conjTranspose*H*(A j i))) := by
+      classical
+      generalize (Finset.univ : Finset X) = S
+      induction S using Finset.induction_on with
+      | empty => simp
+      | insert i S hi ih =>
+        simp only [Finset.sum_insert hi]
+        exact (energyContinuous _).add ih
+    classical
+    generalize (Finset.univ : Finset J) = S
+    induction S using Finset.induction_on with
+    | empty => simp
+    | insert j S hj ih =>
+      simp only [Finset.sum_insert hj]
+      exact (hs j).add ih
   exact (hc.tendsto rho).comp hlim
 
-def variance (rho A : Mat P P) : ℝ :=
+noncomputable def variance (rho A : Mat P P) : ℝ :=
   energy rho (A.conjTranspose*A) - ‖Matrix.trace (rho*A)‖^2
 
 theorem varianceNonneg (rho A : Mat P P) (hrho : rho.PosSemidef) (ht : Matrix.trace rho=1) :
@@ -218,7 +230,6 @@ theorem actualBranchColumn (U : LTI.Transfer.Tensor (Old (E := E) (I := I)) D)
     (j : Pair D ⊕ Unit) (i x : Old (E := E) (I := I)) (q : Q) :
     column (orderedBranch W B G p eta beta T j*R) i (x,q) =
       (excitationMatrix W G p eta beta T R L j i).mulVec (fun y => Matrix.trace (U y*B q)) x := by
-  rw [columnMul]
   have h := fixedCoefficientsFactor W B G p eta beta T (column R i) j x.1 q x.2
   change Matrix.mulVec (orderedBranch W B G p eta beta T j) (column R i) (x,q) = _
   have ha : (fun y => Matrix.trace (U y*B q)) =

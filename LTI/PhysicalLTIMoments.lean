@@ -10,7 +10,7 @@ open LTI.ParentHamiltonian (liftFirst liftLast)
 open LTI.Kraus (energy energyNonneg energyMono)
 open LTI.FiniteCorrelation (pairValue)
 variable {d : Type*} [Fintype d] [DecidableEq d]
-set_option maxHeartbeats 1000000
+set_option maxHeartbeats 4000000
 abbrev Interaction (d : Type*) := Matrix (d × d) (d × d) ℂ
 
 theorem firstBondLift (h : Interaction d) (n j : ℕ) (hj : j+1<n) :
@@ -105,7 +105,15 @@ theorem openDisjointSites (n i j : ℕ) (hi : i+1<n) (hj : j+1<n) (hij : i+1<j) 
     ∀ a b : Bool, LTI.PeriodicSDPBridge.openPair n i hi a ≠ LTI.PeriodicSDPBridge.openPair n j hj b := by
   intro a b hab
   have he := congrArg (fun x : Fin n => x.val) hab
-  cases a <;> cases b <;> simp [LTI.PeriodicSDPBridge.openPair] at he <;> omega
+  cases a <;> cases b
+  · change i=j at he
+    omega
+  · change i=j+1 at he
+    omega
+  · change i+1=j at he
+    omega
+  · change i+1=j+1 at he
+    omega
 
 theorem disjointBondProduct (h : Interaction d) (hp : h.PosSemidef) (n i j : ℕ)
     (hi : i+1<n) (hj : j+1<n) (hij : i+1<j) : (bond h n i*bond h n j).PosSemidef := by
@@ -133,7 +141,9 @@ theorem bondSquareCap (h : Interaction d) (hcap : h*h≤h) (n j : ℕ) (hj : j+1
   have hsub : (h-h*h).PosSemidef := Matrix.le_iff.mp hcap
   have hh := LTI.PhysicalPeriodicBond.localPositive e _ (hsub.submatrix f)
   have he : (h-h*h).submatrix f f = h.submatrix f f-(h*h).submatrix f f := rfl
-  rw [he,LTI.PeriodicSDPBridge.embedSub,← Matrix.submatrix_mul_equiv,
+  have hmul : (h*h).submatrix f f = h.submatrix f f*h.submatrix f f :=
+    (Matrix.submatrix_mul_equiv h h f f f).symm
+  rw [he,LTI.PeriodicSDPBridge.embedSub,hmul,
     LTI.PhysicalPeriodicBond.localMul] at hh
   rw [LTI.PeriodicSDPBridge.openBondEmbed h n j hj]
   exact Matrix.le_iff.mpr hh
@@ -148,13 +158,14 @@ theorem objectiveLowerActual (h : Interaction d) (hp : h.PosSemidef) (hcap : h*h
   have hnorm : energy ρ (H 0)=1 := hρ.2.2
   have he := energyMono ρ (H 0*H 0) (H 0) hρ.1 (bondSquareCap h hcap (n+1) 0 (by omega))
   rw [hnorm] at he
-  have h := LTI.FiniteCorrelation.objectiveLower ρ H (n-2) (by omega) hρ.1
-    h0.isHermitian h1.isHermitian heq he (fun s hs hsc =>
-      disjointPairNonneg h hp (n+1) 0 s ρ hρ.1 (by omega) (by omega) (by omega))
+  have hrest (s : ℕ) (hs : 2 ≤ s) (hsc : s ≤ n-2) : 0 ≤ pairValue ρ (H 0) (H s) :=
+    disjointPairNonneg h hp (n+1) 0 s ρ hρ.1 (by omega) (by omega) (by omega)
+  have hlow := LTI.FiniteCorrelation.objectiveLower ρ H (n-2) (by omega) hρ.1
+    h0.isHermitian h1.isHermitian heq he hrest
   change -1 ≤ energy ρ (LTI.ExactSDP.objective h n)
   unfold LTI.ExactSDP.objective
   rw [LTI.SewingEnergyAssembly.energyAdd,LTI.FiniteCorrelation.energySum]
-  exact h
+  exact hlow
 
 theorem cutoffRange (c : ℕ) (f : ℕ → ℝ) :
     (∑ s ∈ Finset.Icc 1 c, f s) = ∑ s ∈ Finset.range c, f (s+1) := by
@@ -202,11 +213,11 @@ theorem actualInteriorSecondMoment (h : Interaction d) (hp : h.PosSemidef) (hcap
   have h0 := physicalBondPSD h hp (n+1) 0 (by omega)
   have h1 := physicalBondPSD h hp (n+1) 1 (by omega)
   have hnorm : energy ρ (bond h (n+1) 0)=1 := hρ.2.2
-  have hsq := energyMono ρ _ _ hρ.1 (bondSquareCap h hcap (n+1) 0 (by omega))
+  have hsq := energyMono ρ (bond h (n+1) 0*bond h (n+1) 0) (bond h (n+1) 0) hρ.1 (bondSquareCap h hcap (n+1) 0 (by omega))
   rw [hnorm] at hsq
   have hfirst : -2 ≤ e 1 := LTI.FiniteCorrelation.adjacentLower ρ _ _ hρ.1
     h0.isHermitian h1.isHermitian (diagonalValue h n 1 ρ hρ.2.1 (by omega)).symm hsq
-  have hrest (s : ℕ) (hs : 2≤s) (hsc : s≤n-2) : 0≤e s :=
+  have hrest (s : ℕ) (hs : 2 ≤ s) (hsc : s ≤ n-2) : 0 ≤ e s :=
     disjointPairNonneg h hp (n+1) 0 s ρ hρ.1 (by omega) (by omega) (by omega)
   have hmoment := LTI.FiniteCorrelation.interiorSecondMoment ρ H k (n-2)
     (by omega) (by omega) e0 e hd ho hfirst hrest

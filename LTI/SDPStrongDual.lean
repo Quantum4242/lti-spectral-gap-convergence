@@ -105,7 +105,17 @@ theorem hermitianTraceSquareZero (A : Mat I) (hA : A.IsHermitian) (hz : energy A
   have hj := congrArg (fun B : Mat I => (B j j).re) hzero
   simp only [Matrix.mul_apply,Matrix.conjTranspose_apply,Matrix.zero_apply] at hj
   have hs : (∑ k : I, ‖A k j‖^2)=0 := by
-    simpa [Complex.conj_mul,Complex.normSq_eq_norm_sq,← Complex.ofReal_pow] using hj
+    have he : (∑ k : I, ‖A k j‖^2) =
+        (∑ k : I, star (A k j)*A k j).re := by
+      change _ = Complex.reLm _
+      rw [map_sum]
+      apply Finset.sum_congr rfl
+      intro k _
+      rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
+      simp [Complex.mul_re]
+      ring
+    rw [he]
+    exact hj
   have hi : ‖A i j‖^2 ≤ 0 := by
     rw [← hs]
     exact Finset.single_le_sum (f := fun k : I => ‖A k j‖^2) (fun k _ => sq_nonneg _) (Finset.mem_univ i)
