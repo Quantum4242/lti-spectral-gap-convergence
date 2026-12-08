@@ -1,0 +1,40 @@
+name: Lean partial proof audit
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scalar-lemmas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Elan
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Resolve Mathlib and cache
+        run: |
+          lean --version
+          lake update
+          lake exe cache get
+      - name: Kernel check and axiom audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          lake env lean LTI.lean 2>&1 | tee lean-audit.log
+          if grep -Eq 'sorryAx|declaration uses .sorry.|error:' lean-audit.log; then exit 1; fi
+          python3 - <<'PY'
+          import re
+          s = open('lean-audit.log').read()
+          reports = re.findall(r"depends on axioms: \[([^\]]*)\]", s)
+          assert len(reports) == 6, reports
+          for report in reports:
+              assert set(report.replace(',', ' ').split()) <= {'propext', 'Classical.choice', 'Quot.sound'}, report
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scalar-lean-audit
+          path: lean-audit.log

@@ -1,0 +1,19 @@
+# Private verification checkpoint
+
+Target: catalogue problem 058, convergence of the unrestricted nearest-neighbour LTI SDP hierarchy for a unique injective MPS FF state and a positive periodic gap. Source: Rai et al., Quantum 10, 2065 (2026), https://arxiv.org/html/2411.03680v3.
+
+Candidate stronger theorem: the hierarchy and periodic gaps converge to the local variational gap, with candidate O(log(n)^3/n) error for positive gap.
+
+## Stage 1: scalar infrastructure
+LTI.lean proves conditional real-number and finite-sum lemmas from the candidate proof. No result here asserts the physical theorem. CI compiles this file and audits all six theorem dependencies. Do not label the main problem solved on the basis of this stage.
+
+## Outstanding (not imported as axioms)
+- Define spin-chain local matrices, embeddings, partial trace, LTI primal/dual and prove strong duality/soundness.
+- Primitive MPS transfer convergence, support intersection and standard parent gap (identify exact literature hypotheses).
+- Prove buffered virtual sewing, mass bounds, exact boundary annihilation, fixed local excitation representation.
+- Infinite-state compactness and local relative energy comparison without a trace bound.
+- Local variational inequalities and periodic ground-space compression, including zero gap branch.
+- Assemble original problem statement, then quantitative weighted PSD coboundary comparison.
+- Full axiom audit and priority search.
+
+No external review or full Lean verification yet. Repository is private for research validation.
