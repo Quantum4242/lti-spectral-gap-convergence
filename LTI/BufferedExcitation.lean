@@ -59,7 +59,8 @@ theorem krausFactor [DecidableEq P]
     change Matrix.mulVec (outputBlock W B * (LTI.MPS.resetMatrix eta o *
       (G*p : Mat (End D) (P × P)) : Mat (Out D) (P × P)) :
       Mat ((P × P) × Q) (P × P)) v (lr,s) = _
-    simp only [← Matrix.mulVec_mulVec]
+    rw [← LTI.MPS.physicalKrausMatrix]
+    unfold LTI.MPS.physicalKrausVector
     exact outputFactor W B _ lr s
   | inr k =>
     cases k

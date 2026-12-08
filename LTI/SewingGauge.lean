@@ -201,7 +201,8 @@ theorem whitenedPhysicalReset [DecidableEq D] [DecidableEq P]
   change Matrix.mulVec (outputBlock (W*T) (Bf*T) *
     (LTI.MPS.resetMatrix eta j * (G*p : Mat (End D) (P × P)) : Mat (Out D) (P × P)) :
       Mat ((P × P) × Q) (P × P)) (Matrix.mulVec (inputBlock (W*T)) xw) y = _
-  simp only [← Matrix.mulVec_mulVec]
+  rw [← LTI.MPS.physicalKrausMatrix]
+  unfold LTI.MPS.physicalKrausVector
   rw [LTI.SewingWindow.recoverWindow (inputBlock (W*T)) G p hGW hpW xw]
   have hout : outputBlock (W*T) (Bf*T) = outputBlock W Bf * tensorBlock U S :=
     outputGauge W Bf TL TR

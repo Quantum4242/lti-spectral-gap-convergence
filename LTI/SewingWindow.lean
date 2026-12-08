@@ -26,6 +26,7 @@ theorem rawWindowAction [DecidableEq D] (T : Tensor P D)
       · simp
     _ = _ := by
       simp only [Fintype.sum_prod_type, Matrix.mul_apply, Finset.sum_mul, Finset.mul_sum]
+      rw [Finset.sum_comm (s := (Finset.univ : Finset D))]
       apply Finset.sum_congr rfl
       intro i _
       apply Finset.sum_congr rfl
@@ -93,7 +94,8 @@ theorem rawKrausWindow [DecidableEq D] [DecidableEq P]
       (G*p : Mat (End D) (P × P)) : Mat (Out D) (P × P)) :
         Mat ((P × P) × Q) (P × P))
     (Matrix.mulVec (inputBlock (blockMatrix T)) x) ((l,r),s) = _
-  simp only [← Matrix.mulVec_mulVec]
+  rw [← LTI.MPS.physicalKrausMatrix]
+  unfold LTI.MPS.physicalKrausVector
   rw [recoverWindow (inputBlock (blockMatrix T)) G p hGW hpW x,
     rawOutputAction, scaledRawReset, LTI.MPS.sewnWindowIdentity]
 
