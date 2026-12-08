@@ -239,6 +239,87 @@ theorem normalizedGramEntry (B : Matrix X Y ℂ)
 
 end GramEntry
 
+section UniqueGroundState
+
+open Filter
+open scoped Topology
+
+/-- A compatible density-matrix family on the cofinal centered intervals.
+No translation invariance is imposed. -/
+def InfiniteDensityFamily (F : CenteredFamily d) : Prop :=
+  (∀ m, Positive (F m) ∧ Matrix.trace (F m) = 1) ∧
+  (∀ m, centerTrace m (F (m+1)) = F m)
+
+/-- Frustration freeness on every bond of every centered interval.
+Thus non-translation-invariant zero-energy states are included. -/
+noncomputable def InfiniteFF (h : Matrix (d × d) (d × d) ℂ)
+    (F : CenteredFamily d) : Prop :=
+  InfiniteDensityFamily F ∧
+  ∀ m j, j+1 < 2*m+1 → expectation (F m) (bond h (2*m+1) j) = 0
+
+/-- Compactness step of the relative-energy proof: a sequence of
+normalized compressed marginals with vanishing original energy but a
+uniformly positive parent observable contradicts uniqueness of the FF
+density family. Constructing the compressed marginals and proving these
+bounds from LTI and sewing is a separate task. -/
+theorem noAnomalousMarginals
+    (h : Matrix (d × d) (d × d) ℂ)
+    (ω : CenteredFamily d)
+    (hunique : ∀ F : CenteredFamily d, InfiniteFF h F → F = ω)
+    (m₀ : ℕ) (q : Op d (2*m₀+1))
+    (hq : expectation (ω m₀) q = 0)
+    (ρ : ℕ → CenteredFamily d)
+    (hbound : ∀ n m x y, ‖ρ n m x y‖ ≤ 1)
+    (hstate : ∀ m, ∀ᶠ n in atTop, Positive (ρ n m) ∧ Matrix.trace (ρ n m) = 1)
+    (hcons : ∀ m, ∀ᶠ n in atTop, centerTrace m (ρ n (m+1)) = ρ n m)
+    (henergy : ∀ m j, j+1 < 2*m+1 →
+      Tendsto (fun n => expectation (ρ n m) (bond h (2*m+1) j)) atTop (𝓝 0))
+    (ε : ℝ) (hε : 0 < ε)
+    (hlower : ∀ᶠ n in atTop, ε ≤ expectation (ρ n m₀) q) : False := by
+  obtain ⟨F, φ, hφ, ht, hs, hc⟩ := centeredLimitState ρ hbound hstate hcons
+  have hFF : InfiniteFF h F := by
+    refine ⟨⟨hs, hc⟩, ?_⟩
+    intro m j hj
+    exact centeredExpectationZero ρ F φ hφ ht m _ (henergy m j hj)
+  have heq : F = ω := hunique F hFF
+  have hl := centeredExpectationLower ρ F φ hφ ht m₀ q ε hlower
+  rw [heq, hq] at hl
+  exact (not_le_of_gt hε) hl
+
+/-- Uniqueness also forces the local observable of any asymptotically
+FF sequence to converge to the ground-state expectation. This is the
+compactness argument used for the periodic ground-space compression. -/
+theorem noGroundObservableDeviation
+    (h : Matrix (d × d) (d × d) ℂ)
+    (ω : CenteredFamily d)
+    (hunique : ∀ F : CenteredFamily d, InfiniteFF h F → F = ω)
+    (m₀ : ℕ) (A : Op d (2*m₀+1))
+    (ρ : ℕ → CenteredFamily d)
+    (hbound : ∀ n m x y, ‖ρ n m x y‖ ≤ 1)
+    (hstate : ∀ m, ∀ᶠ n in atTop, Positive (ρ n m) ∧ Matrix.trace (ρ n m) = 1)
+    (hcons : ∀ m, ∀ᶠ n in atTop, centerTrace m (ρ n (m+1)) = ρ n m)
+    (henergy : ∀ m j, j+1 < 2*m+1 →
+      Tendsto (fun n => expectation (ρ n m) (bond h (2*m+1) j)) atTop (𝓝 0))
+    (ε : ℝ) (hε : 0 < ε)
+    (hdev : ∀ᶠ n in atTop,
+      ε ≤ |expectation (ρ n m₀) A - expectation (ω m₀) A|) : False := by
+  obtain ⟨F, φ, hφ, ht, hs, hc⟩ := centeredLimitState ρ hbound hstate hcons
+  have hFF : InfiniteFF h F := by
+    refine ⟨⟨hs, hc⟩, ?_⟩
+    intro m j hj
+    exact centeredExpectationZero ρ F φ hφ ht m _ (henergy m j hj)
+  have heq : F = ω := hunique F hFF
+  let S : Set (CenteredFamily d) :=
+    {G | ε ≤ |expectation (G m₀) A - expectation (ω m₀) A|}
+  have hS : IsClosed S := isClosed_le continuous_const
+    (((centeredExpectationContinuous m₀ A).sub continuous_const).abs)
+  have hl : F ∈ S := limitClosedConstraint ρ F φ hφ ht S hS hdev
+  change ε ≤ |expectation (F m₀) A - expectation (ω m₀) A| at hl
+  rw [heq, sub_self, abs_zero] at hl
+  exact (not_le_of_gt hε) hl
+
+end UniqueGroundState
+
 end LTI.Chain
 
 #print axioms LTI.Chain.partialTraceLeftPairing
@@ -253,3 +334,6 @@ end LTI.Chain
 #print axioms LTI.Chain.centeredExpectationZero
 #print axioms LTI.Chain.centeredExpectationLower
 #print axioms LTI.Chain.normalizedGramEntry
+
+#print axioms LTI.Chain.noAnomalousMarginals
+#print axioms LTI.Chain.noGroundObservableDeviation

@@ -33,3 +33,9 @@ CenteredLimit defines the concrete family of matrix marginals on odd centered in
 ## Checkpoint 6/7
 
 Run 47997347930 verified 16 of 18 theorems; the remaining two were blocked by an unscoped matrix-vector notation. Commit 59740f4 replaced this by Matrix.mulVec. Stage 7 adds actual rectangular virtual Kraus matrices, their total mass identity, contraction with the inserted buffer, exact sewn-window coefficient identity for products of endpoint windows, and the boundary second-moment bound on complex vectors. The latter takes the physical norm bound and exact annihilation as explicit hypotheses; their derivation for the full whitened physical maps remains outstanding. No full physical theorem is claimed. Stage 7 pending CI.
+
+## Checkpoint 9 (pending CI)
+
+Define a genuine infinite density family via positive trace-one compatible centered marginals, and infinite FF via vanishing expectation of every embedded bond (not just translation-invariant states). Two compactness contradiction theorems connect these definitions to the uniqueness assumption: no anomalous compressed marginals, and no uniformly deviating local expectation along asymptotically FF states. The finite-volume compression/marginal construction, uniform trace estimates, and transfer-matrix limit are still required; these theorems do not establish the LTI relative comparison by themselves.
+
+Dependency investigation: LionSR/TNLean main uses Lean/mathlib v4.36.0-rc1, plus QICLean, cslib and other pinned dependencies; quantum-atlas-ai/qatlib main uses v4.35.0 with Physlib v4.35.0. Neither matches this repository's v4.36.0. Both advertise Apache-2.0. Do not import their results without version porting, exact statement matching and axiom audit.
