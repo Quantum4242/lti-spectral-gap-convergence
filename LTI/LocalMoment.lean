@@ -161,7 +161,7 @@ theorem centeredVariance (ρ A : Mat I) (hρ : ρ.IsHermitian)
     Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_smul, Matrix.smul_mul, Matrix.one_mul,
     Matrix.mul_one, Matrix.mul_assoc, Matrix.trace_sub, Matrix.trace_smul,
     hA, hC, ht, smul_eq_mul, mul_one, hcc, hcc', Complex.sub_re, Complex.ofReal_re, Complex.zero_re]
-  <;> ring
+  <;> simp <;> ring
 
 theorem localVarianceRayleigh (ρ A H X : Mat I) (d : ℝ) (hd : 0 ≤ d)
     (hρ : ρ.PosSemidef) (ht : Matrix.trace ρ=1) (hH : H.PosSemidef) (hX : X ≤ 1)
