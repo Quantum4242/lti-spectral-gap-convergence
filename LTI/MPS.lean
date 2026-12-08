@@ -79,7 +79,7 @@ def bufferColumn (B : Tensor Q D) (q : Q) : D × D → ℂ :=
 with the reversed buffer coefficients. -/
 theorem periodicTraceCoefficient (T : Tensor P D) (B : Tensor Q D)
     (p : P) (q : Q) :
-    (blockMatrix T *ᵥ bufferColumn B q) p = Matrix.trace (T p * B q) := by
+    (Matrix.mulVec (blockMatrix T) (bufferColumn B q)) p = Matrix.trace (T p * B q) := by
   simp [blockMatrix, bufferColumn, Matrix.mulVec, dotProduct, Matrix.trace,
     Matrix.mul_apply, Fintype.sum_prod_type]
 
