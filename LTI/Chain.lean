@@ -71,7 +71,32 @@ theorem partialTraceLeftPairing (ρ : Matrix (A × B) (A × B) ℂ)
   intro b _
   rw [Finset.sum_comm]
 
+/-- The other partial trace, over the right tensor factor. -/
+def partialTraceRight (ρ : Matrix (A × B) (A × B) ℂ) : Matrix A A ℂ :=
+  Matrix.of fun a c => ∑ b : B, ρ (a,b) (c,b)
+
+/-- Trace pairing for a local operator on the left tensor factor. -/
+theorem partialTraceRightPairing (ρ : Matrix (A × B) (A × B) ℂ)
+    (H : Matrix A A ℂ) :
+    (∑ a : A, ∑ b : B, ∑ c : A, ρ (a,b) (c,b) * H c a) =
+      ∑ a : A, ∑ c : A, partialTraceRight ρ a c * H c a := by
+  simp only [partialTraceRight, Matrix.of_apply, Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro a _
+  rw [Finset.sum_comm]
+
+/-- Compression against a Hermitian projection's complement preserves
+the energy pairing if the projection annihilates the operator on both
+sides. This is the algebraic identity used in the compactness argument. -/
+theorem complementCompression {X : Type*} [Fintype X] [DecidableEq X]
+    (P H : Matrix X X ℂ) (hL : P * H = 0) (hR : H * P = 0) :
+    (1 - P) * H * (1 - P) = H := by
+  rw [sub_mul, one_mul, hL, sub_zero, mul_sub, mul_one, hR, sub_zero]
+
 end PartialTrace
 end LTI.Chain
 
 #print axioms LTI.Chain.partialTraceLeftPairing
+
+#print axioms LTI.Chain.partialTraceRightPairing
+#print axioms LTI.Chain.complementCompression

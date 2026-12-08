@@ -21,3 +21,7 @@ No external review or full Lean verification yet. Repository is private for rese
 ## Checkpoint 2 and 3
 
 Run 47996241128: all nine scalar and real reset/Gram lemmas compiled and passed the standard-axiom audit. See the linked workflow log. Stage 3 introduces actual complex matrix tensors and unnormalized chain operators. The three new MPS results concern contraction, context annihilation, and complex reset mass. The chain module defines physical words, partial traces, exact local consistency, positive matrices, embedded bonds, and the dual objective. The pairing identity is a first step toward proving shifted expectations. These do not yet establish the physical Gram bounds, compactness comparison, or convergence theorem. Stage 3 status: pending CI.
+
+## Checkpoint 4
+
+Run 47996781178 completed successfully: all 13 audited theorems depend only on propext, Classical.choice and Quot.sound. Stage 4 adds the explicit periodic trace contraction and the injective-block local excitation representation, including the quantification over arbitrary finite buffer spaces after the local operator has been chosen. It also adds right partial-trace pairing and the complement compression matrix identity. These are pending CI. The full physical sewing and local energy comparison remain open formalization tasks.

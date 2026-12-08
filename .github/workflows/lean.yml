@@ -34,7 +34,7 @@ jobs:
           import re
           s = open('lean-audit.log').read()
           reports = re.findall(r"depends on axioms: \[([^\]]*)\]", s)
-          assert len(reports) == 13, reports
+          assert len(reports) == 18, reports
           for report in reports:
               assert set(report.replace(',', ' ').split()) <= {'propext', 'Classical.choice', 'Quot.sound'}, report
           PY
