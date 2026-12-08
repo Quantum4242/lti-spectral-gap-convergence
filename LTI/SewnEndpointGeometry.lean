@@ -115,14 +115,16 @@ theorem prefixNestedSites (l v r : ℕ) :
       (intervalSites ((l+v)+r) (l+v) 0 (by omega)) =
         intervalSites ((l+v)+r) l 0 (by omega) := by
   ext i
-  rfl
+  change 0+(0+i.val)=0+i.val
+  omega
 
 theorem middleNestedSites (l v r : ℕ) :
     (intervalSites (l+v) v l (by omega)).trans
       (intervalSites ((l+v)+r) (l+v) 0 (by omega)) =
         intervalSites ((l+v)+r) v l (by omega) := by
   ext i
-  rfl
+  change 0+(l+i.val)=l+i.val
+  omega
 
 theorem tripleLeft (l v r : ℕ) (H : Op d l) :
     (intervalLift ((l+v)+r) l 0 (by omega) H).submatrix (tripleWord l v r) (tripleWord l v r) =

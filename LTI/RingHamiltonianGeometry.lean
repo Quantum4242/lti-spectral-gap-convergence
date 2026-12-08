@@ -183,8 +183,13 @@ variable {I : Type*} [Fintype I] [DecidableEq I]
 theorem squareCap (H : Mat I) (hH : H.PosSemidef) (M : ℝ) (hM : 0≤M)
     (hcap : H≤(M : ℂ) • (1 : Mat I)) :
     H*H≤((M^2 : ℝ) : ℂ) • (1 : Mat I) := by
+  have hscalar (r : ℝ) : algebraMap ℝ (Mat I) r = (r : ℂ) • (1 : Mat I) := by
+    rw [Algebra.algebraMap_eq_smul_one]
+    ext x y
+    simp only [Matrix.smul_apply,Complex.real_smul,smul_eq_mul]
   have ha : H≤algebraMap ℝ (Mat I) M := by
-    simpa only [Algebra.algebraMap_eq_smul_one,Complex.real_smul] using hcap
+    rw [hscalar]
+    exact hcap
   have hn := (CStarAlgebra.norm_le_iff_le_algebraMap H hM hH.nonneg).2 ha
   have hs : (H*H).PosSemidef := by
     have hp := Matrix.posSemidef_conjTranspose_mul_self H
@@ -195,7 +200,8 @@ theorem squareCap (H : Mat I) (hH : H.PosSemidef) (M : ℝ) (hM : 0≤M)
       _ ≤ M*M := mul_le_mul hn hn (norm_nonneg _) hM
       _ = M^2 := by ring
   have hc := (CStarAlgebra.norm_le_iff_le_algebraMap (H*H) (sq_nonneg M) hs.nonneg).1 hb
-  simpa only [Algebra.algebraMap_eq_smul_one,Complex.real_smul] using hc
+  rw [hscalar] at hc
+  exact hc
 end Cap
 end LTI.RingHamiltonianGeometry
 
