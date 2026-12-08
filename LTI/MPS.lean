@@ -248,6 +248,242 @@ theorem boundarySquareBound
 
 end BoundaryBound
 
+section PhysicalMass
+
+open Matrix
+set_option maxHeartbeats 1000000
+
+variable {X Y U W Z Bf : Type*}
+  [Fintype X] [Fintype Y] [Fintype U] [Fintype W] [Fintype Z] [Fintype Bf]
+
+/-- Product block map in physical and virtual product coordinates. -/
+def tensorBlock (A : Matrix X U ℂ) (B : Matrix Y W ℂ) :
+    Matrix (X × Y) (U × W) ℂ :=
+  Matrix.of fun xy uw => A xy.1 uw.1 * B xy.2 uw.2
+
+/-- Acting with the tensor product is equivalent to applying its two
+factors successively on slices, including for entangled input vectors. -/
+theorem tensorBlockApply (A : Matrix X U ℂ) (B : Matrix Y W ℂ)
+    (v : U × W → ℂ) (xy : X × Y) :
+    Matrix.mulVec (tensorBlock A B) v xy =
+      Matrix.mulVec A (fun u => Matrix.mulVec B (fun w => v (u,w)) xy.2) xy.1 := by
+  simp only [tensorBlock, Matrix.of_apply, Matrix.mulVec, dotProduct,
+    Fintype.sum_prod_type, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro u _
+  apply Finset.sum_congr rfl
+  intro w _
+  ring
+
+/-- Sum over the physical slices of a product block. -/
+theorem tensorBlockMass (A : Matrix X U ℂ) (B : Matrix Y W ℂ)
+    (v : U × W → ℂ) :
+    squaredMass (Matrix.mulVec (tensorBlock A B) v) =
+      ∑ y : Y, squaredMass (Matrix.mulVec A (fun u =>
+        Matrix.mulVec B (fun w => v (u,w)) y)) := by
+  simp only [squaredMass, tensorBlockApply, Fintype.sum_prod_type]
+  rw [Finset.sum_comm]
+
+/-- Product of lower Gram bounds, without a separability assumption
+on the vector. -/
+theorem tensorBlockLower (A : Matrix X U ℂ) (B : Matrix Y W ℂ)
+    (lA lB : ℝ) (hlA : 0 ≤ lA)
+    (hA : ∀ v, lA * squaredMass v ≤ squaredMass (Matrix.mulVec A v))
+    (hB : ∀ v, lB * squaredMass v ≤ squaredMass (Matrix.mulVec B v))
+    (v : U × W → ℂ) :
+    (lA*lB) * squaredMass v ≤ squaredMass (Matrix.mulVec (tensorBlock A B) v) := by
+  have hslice :
+      lB * squaredMass v ≤
+        ∑ y : Y, squaredMass (fun u : U => Matrix.mulVec B (fun w => v (u,w)) y) := by
+    have h := Finset.sum_le_sum (s := (Finset.univ : Finset U))
+      (fun u _ => hB (fun w => v (u,w)))
+    rw [← Finset.mul_sum] at h
+    simp only [squaredMass, Fintype.sum_prod_type] at h ⊢
+    rw [Finset.sum_comm (s := (Finset.univ : Finset Y))]
+    exact h
+  calc
+    (lA*lB) * squaredMass v =
+        lA * (lB * squaredMass v) := by ring
+    _ ≤ lA * (∑ y : Y, squaredMass (fun u : U =>
+        Matrix.mulVec B (fun w => v (u,w)) y)) := mul_le_mul_of_nonneg_left hslice hlA
+    _ ≤ ∑ y : Y, squaredMass (Matrix.mulVec A (fun u =>
+        Matrix.mulVec B (fun w => v (u,w)) y)) := by
+      rw [Finset.mul_sum]
+      exact Finset.sum_le_sum (fun y _ => hA _)
+    _ = squaredMass (Matrix.mulVec (tensorBlock A B) v) := (tensorBlockMass A B v).symm
+
+/-- Product of upper Gram bounds, on arbitrary vectors. -/
+theorem tensorBlockUpper (A : Matrix X U ℂ) (B : Matrix Y W ℂ)
+    (uA uB : ℝ) (huA : 0 ≤ uA)
+    (hA : ∀ v, squaredMass (Matrix.mulVec A v) ≤ uA * squaredMass v)
+    (hB : ∀ v, squaredMass (Matrix.mulVec B v) ≤ uB * squaredMass v)
+    (v : U × W → ℂ) :
+    squaredMass (Matrix.mulVec (tensorBlock A B) v) ≤ (uA*uB) * squaredMass v := by
+  have hslice :
+      (∑ y : Y, squaredMass (fun u : U => Matrix.mulVec B (fun w => v (u,w)) y)) ≤
+        uB * squaredMass v := by
+    have h := Finset.sum_le_sum (s := (Finset.univ : Finset U))
+      (fun u _ => hB (fun w => v (u,w)))
+    rw [← Finset.mul_sum] at h
+    simp only [squaredMass, Fintype.sum_prod_type] at h ⊢
+    rw [Finset.sum_comm (s := (Finset.univ : Finset Y))]
+    exact h
+  calc
+    squaredMass (Matrix.mulVec (tensorBlock A B) v) =
+      ∑ y : Y, squaredMass (Matrix.mulVec A (fun u =>
+        Matrix.mulVec B (fun w => v (u,w)) y)) := tensorBlockMass A B v
+    _ ≤ ∑ y : Y, uA * squaredMass (fun u : U =>
+        Matrix.mulVec B (fun w => v (u,w)) y) :=
+      Finset.sum_le_sum (fun y _ => hA _)
+    _ = uA * (∑ y : Y, squaredMass (fun u : U =>
+        Matrix.mulVec B (fun w => v (u,w)) y)) := by rw [Finset.mul_sum]
+    _ ≤ uA * (uB * squaredMass v) := mul_le_mul_of_nonneg_left hslice huA
+    _ = (uA*uB) * squaredMass v := by ring
+
+/-- Orthogonal finite complex vectors have additive squared mass. -/
+theorem squaredMassOrthogonal (v w : X → ℂ)
+    (h : (∑ i : X, star (v i) * w i) = 0) :
+    squaredMass (v+w) = squaredMass v + squaredMass w := by
+  have he (i : X) :
+      ‖v i + w i‖ ^ 2 = ‖v i‖ ^ 2 + ‖w i‖ ^ 2 +
+        2 * (star (v i) * w i).re := by
+    simp [← Complex.normSq_eq_norm_sq, Complex.normSq_apply, Complex.mul_re,
+      Complex.add_re, Complex.add_im] <;> ring
+  have hr := congrArg Complex.re h
+  simp only [Complex.sum_re, Complex.zero_re] at hr
+  simp only [squaredMass, Pi.add_apply, he, Finset.sum_add_distrib, ← Finset.mul_sum]
+  rw [hr]
+  ring
+
+/-- Squared mass splits exactly at a Hermitian idempotent; the
+complement branch cannot be discarded when rho is unnormalized. -/
+theorem projectionMassSplit [DecidableEq X] (P : Matrix X X ℂ)
+    (hp : P.IsHermitian) (hid : P*P=P) (v : X → ℂ) :
+    squaredMass (Matrix.mulVec P v) +
+      squaredMass (Matrix.mulVec (1-P) v) = squaredMass v := by
+  let u := Matrix.mulVec P v
+  let w := Matrix.mulVec (1-P) v
+  have hz : Matrix.mulVec P w = 0 := by
+    have hprod : P*(1-P)=0 := by rw [Matrix.mul_sub, Matrix.mul_one, hid, sub_self]
+    dsimp [w]
+    rw [Matrix.mulVec_mulVec, hprod]
+    simp
+  have horth : (∑ i : X, star (u i) * w i) = 0 := by
+    change dotProduct (star (Matrix.mulVec P v)) w = 0
+    rw [Matrix.star_mulVec, hp.eq, ← Matrix.dotProduct_mulVec, hz]
+    simp
+  have hsum : u+w=v := by
+    dsimp [u,w]
+    rw [Matrix.sub_mulVec, Matrix.one_mulVec]
+    abel
+  calc
+    squaredMass u + squaredMass w = squaredMass (u+w) :=
+      (squaredMassOrthogonal u w horth).symm
+    _ = squaredMass v := by rw [hsum]
+
+/-- Appending a fixed buffer vector and permuting the physical sites. -/
+def appendVector (e : X × Bf ≃ Y) (b : Bf → ℂ) (v : X → ℂ) : Y → ℂ :=
+  fun y => v (e.symm y).1 * b (e.symm y).2
+
+theorem appendVectorMass (e : X × Bf ≃ Y) (b : Bf → ℂ) (v : X → ℂ) :
+    squaredMass (appendVector e b v) = squaredMass v * squaredMass b := by
+  unfold squaredMass appendVector
+  rw [← e.sum_comp (fun y => ‖v (e.symm y).1 * b (e.symm y).2‖ ^ 2)]
+  simp only [Equiv.symm_apply_apply, Fintype.sum_prod_type, norm_mul, mul_pow,
+    ← Finset.mul_sum, ← Finset.sum_mul]
+
+/-- Vector action of the non-complement Kraus outcomes. -/
+noncomputable def physicalKrausVector (Wout : Matrix Y (V × J) ℂ)
+    (G : Matrix (O × J) X ℂ) (P : Matrix X X ℂ)
+    (η : V → ℂ) (j : O) (v : X → ℂ) : Y → ℂ :=
+  Matrix.mulVec Wout (Matrix.mulVec (resetMatrix η j) (Matrix.mulVec G (Matrix.mulVec P v)))
+
+/-- The actual vector action is multiplication by the corresponding
+rectangular Kraus matrix. -/
+theorem physicalKrausMatrix (Wout : Matrix Y (V × J) ℂ)
+    (G : Matrix (O × J) X ℂ) (P : Matrix X X ℂ)
+    (η : V → ℂ) (j : O) (v : X → ℂ) :
+    physicalKrausVector Wout G P η j v =
+      Matrix.mulVec (Wout * resetMatrix η j * G * P) v := by
+  unfold physicalKrausVector
+  simp only [Matrix.mulVec_mulVec]
+
+/-- Uniform physical Kraus mass bounds, derived from the two block
+Gram bounds, a left inverse on the projected support, and the explicit
+reset. The append branch acts on the orthogonal complement. This is a
+finite-dimensional theorem, valid without trace normalization.
+
+The input/output maps still have to be instantiated with the
+permuted, whitened MPS tensor products; their Gram bounds follow from
+the transfer limit and tensorBlockLower/Upper. -/
+theorem physicalKrausMassBounds [DecidableEq X]
+    (Win : Matrix X (O × J) ℂ) (Wout : Matrix Y (V × J) ℂ)
+    (G : Matrix (O × J) X ℂ) (P : Matrix X X ℂ)
+    (hp : P.IsHermitian) (hid : P*P=P)
+    (hG : Win*G*P=P)
+    (η : V → ℂ) (hη : squaredMass η=1)
+    (e : X × Bf ≃ Y) (buf : Bf → ℂ)
+    (li ui lo uo : ℝ) (hli : 0<li) (hui : 0<ui)
+    (hlo : 0≤lo) (huo : 0≤uo)
+    (hin : ∀ v, li*squaredMass v ≤ squaredMass (Matrix.mulVec Win v) ∧
+      squaredMass (Matrix.mulVec Win v) ≤ ui*squaredMass v)
+    (hout : ∀ v, lo*squaredMass v ≤ squaredMass (Matrix.mulVec Wout v) ∧
+      squaredMass (Matrix.mulVec Wout v) ≤ uo*squaredMass v)
+    (hbuf : lo/ui ≤ squaredMass buf ∧ squaredMass buf ≤ uo/li)
+    (v : X → ℂ) :
+    let mass := (∑ j : O, squaredMass (physicalKrausVector Wout G P η j v)) +
+      squaredMass (appendVector e buf (Matrix.mulVec (1-P) v))
+    lo/ui*squaredMass v ≤ mass ∧ mass ≤ uo/li*squaredMass v := by
+  dsimp only
+  let x := Matrix.mulVec G (Matrix.mulVec P v)
+  have hback : Matrix.mulVec Win x = Matrix.mulVec P v := by
+    dsimp [x]
+    rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, hG]
+  have h1 := (hin x).1
+  have h2 := (hin x).2
+  rw [hback] at h1 h2
+  have hreset :
+      (∑ j : O, squaredMass (Matrix.mulVec (resetMatrix η j) x)) = squaredMass x :=
+    rectangularResetMass η x hη
+  have hlow :
+      lo*squaredMass x ≤ ∑ j : O, squaredMass (physicalKrausVector Wout G P η j v) := by
+    rw [← hreset, Finset.mul_sum]
+    exact Finset.sum_le_sum (fun j _ => (hout _).1)
+  have hhigh :
+      (∑ j : O, squaredMass (physicalKrausVector Wout G P η j v)) ≤ uo*squaredMass x := by
+    rw [← hreset, Finset.mul_sum]
+    exact Finset.sum_le_sum (fun j _ => (hout _).2)
+  have hpl : lo/ui*squaredMass (Matrix.mulVec P v) ≤ lo*squaredMass x := by
+    rw [div_mul_eq_mul_div]
+    apply (div_le_iff₀ hui).mpr
+    have h := mul_le_mul_of_nonneg_left h2 hlo
+    nlinarith only [h]
+  have hpu : uo*squaredMass x ≤ uo/li*squaredMass (Matrix.mulVec P v) := by
+    rw [div_mul_eq_mul_div]
+    apply (le_div_iff₀ hli).mpr
+    have h := mul_le_mul_of_nonneg_left h1 huo
+    nlinarith only [h]
+  have hmass : 0 ≤ squaredMass (Matrix.mulVec (1-P) v) :=
+    Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have hs1 := mul_le_mul_of_nonneg_right hbuf.1 hmass
+  have hs2 := mul_le_mul_of_nonneg_right hbuf.2 hmass
+  rw [appendVectorMass]
+  have hsplit := projectionMassSplit P hp hid v
+  constructor
+  · calc
+      lo/ui*squaredMass v =
+        lo/ui*squaredMass (Matrix.mulVec P v) +
+          lo/ui*squaredMass (Matrix.mulVec (1-P) v) := by rw [← hsplit, mul_add]
+      _ ≤ _ := by
+        exact add_le_add (hpl.trans hlow) (by simpa [mul_comm] using hs1)
+  · calc
+      _ ≤ uo/li*squaredMass (Matrix.mulVec P v) +
+          uo/li*squaredMass (Matrix.mulVec (1-P) v) := by
+        exact add_le_add (hhigh.trans hpu) (by simpa [mul_comm] using hs2)
+      _ = uo/li*squaredMass v := by rw [← mul_add, hsplit]
+
+end PhysicalMass
+
 end LTI.MPS
 
 #print axioms LTI.MPS.sewingContraction
@@ -263,3 +499,13 @@ end LTI.MPS
 #print axioms LTI.MPS.physicalResetIdentity
 #print axioms LTI.MPS.sewnWindowIdentity
 #print axioms LTI.MPS.boundarySquareBound
+
+#print axioms LTI.MPS.tensorBlockApply
+#print axioms LTI.MPS.tensorBlockMass
+#print axioms LTI.MPS.tensorBlockLower
+#print axioms LTI.MPS.tensorBlockUpper
+#print axioms LTI.MPS.squaredMassOrthogonal
+#print axioms LTI.MPS.projectionMassSplit
+#print axioms LTI.MPS.appendVectorMass
+#print axioms LTI.MPS.physicalKrausMatrix
+#print axioms LTI.MPS.physicalKrausMassBounds
