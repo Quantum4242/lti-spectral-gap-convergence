@@ -66,7 +66,7 @@ theorem rayleighLimit (Δ E V : ℕ → ℝ) (e v : ℝ) (hv : 0 < v)
     (hR : ∀ᶠ n in atTop, Δ n*V n≤E n) :
     ∀ ε > 0, ∀ᶠ n in atTop, Δ n≤e/v+ε := by
   intro ε hε
-  have hp : ∀ᶠ n in atTop, 0 < V n := hm.eventually (gt_mem_nhds hv)
+  have hp : ∀ᶠ n in atTop, 0 < V n := hm.eventually (lt_mem_nhds hv)
   have hlim := he.div hm (ne_of_gt hv)
   have hclose : ∀ᶠ n in atTop, E n/V n < e/v+ε :=
     hlim.eventually (gt_mem_nhds (by linarith : e/v < e/v+ε))
@@ -77,14 +77,18 @@ theorem variationalInfUpper {B : Type*} (Δ : ℕ → ℝ) (E V : B → ℝ)
     (hB : ∃ b : B, 0 < V b)
     (hbounded : BddBelow {x : ℝ | ∃ b : B, 0 < V b ∧ x=E b/V b})
     (hR : ∀ b : B, 0 < V b → ∀ ε > 0, ∀ᶠ n in atTop, Δ n≤E b/V b+ε) :
-    ∀ ε > 0, ∀ᶠ n in atTop, Δ n≤sInf {x : ℝ | ∃ b : B, 0 < V b ∧ x=E b/V b}+ε := by
+    ∀ (ε : ℝ), 0 < ε → ∀ᶠ n in atTop, Δ n ≤ (sInf {x : ℝ | ∃ b : B, 0 < V b ∧ x=E b/V b})+ε := by
   intro ε hε
   let S := {x : ℝ | ∃ b : B, 0 < V b ∧ x=E b/V b}
   have hne : S.Nonempty := by
     obtain ⟨b,hb⟩ := hB
     exact ⟨_,b,hb,rfl⟩
   have hlt : sInf S < sInf S+ε/2 := by linarith
-  obtain ⟨x,hx,hsmall⟩ := exists_lt_of_csInf_lt hne hlt
+  have hex : ∃ x ∈ S, x < sInf S+ε/2 := by
+    by_contra! hn
+    have h := le_csInf hne hn
+    linarith
+  obtain ⟨x,hx,hsmall⟩ := hex
   obtain ⟨b,hv,rfl⟩ := hx
   filter_upwards [hR b hv (ε/2) (by positivity)] with n hn
   change Δ n≤sInf S+ε

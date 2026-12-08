@@ -181,7 +181,9 @@ theorem bondEntry (h : Matrix (d × d) (d × d) ℂ) (n j : ℕ)
       else 0) := by
   unfold bond
   split
-  · rfl
+  · by_cases hh : ∀ i : Fin n, i.val ≠ j → i.val ≠ j+1 → x i = y i
+    · simp only [if_pos hh]
+    · simp only [if_neg hh]
   · rename_i hbad
     exact (hbad hj).elim
 

@@ -44,13 +44,14 @@ theorem gramEnergyBounds (K : J → Mat Y X) (rho A : Mat X X) (B : Mat Y Y)
   · apply energyMono _ _ _ hrho
     simpa only [Matrix.mul_smul,Matrix.smul_mul,Matrix.mul_one] using sandwichMono _ _ hhi A
 
-theorem interiorAdjoint {I : Type*} [Fintype I] [DecidableEq X] (A : Mat I I) :
+theorem interiorAdjoint {I : Type*} [Fintype I] (A : Mat I I) :
     (LTI.Intertwine.interior X A).conjTranspose=LTI.Intertwine.interior X A.conjTranspose := by
   ext u v
+  change star (if v.1=u.1 then A v.2 u.2 else 0) =
+    if u.1=v.1 then star (A v.2 u.2) else 0
   by_cases h : u.1=v.1
-  · simp [LTI.Intertwine.interior, Matrix.conjTranspose_apply,h,h.symm]
-  · have h' : v.1≠u.1 := Ne.symm h
-    simp [LTI.Intertwine.interior,Matrix.conjTranspose_apply,h,h']
+  · rw [if_pos h,if_pos h.symm]
+  · rw [if_neg h,if_neg (Ne.symm h),star_zero]
 
 theorem interiorMul {I : Type*} [Fintype I] (A B : Mat I I) :
     LTI.Intertwine.interior X (A*B)=

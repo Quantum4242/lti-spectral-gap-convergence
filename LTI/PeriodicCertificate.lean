@@ -67,7 +67,7 @@ theorem splitOffsets (H : G → Mat I) (S : Finset G)
     exact hzero (hz ▸ hs)
   let T := insert 0 (S ∪ S.image (fun s => -s))
   have hu : T ∪ (Finset.univ \ T) = Finset.univ := by
-    ext s; simp; tauto
+    ext s; simp
   have hd : Disjoint T (Finset.univ \ T) := Finset.disjoint_left.mpr (fun s hs ht => (Finset.mem_sdiff.mp ht).2 hs)
   have hsplit : (∑ s : G, correlation H s) =
       (∑ s ∈ T, correlation H s) + ∑ s ∈ Finset.univ \ T, correlation H s := by
@@ -131,7 +131,9 @@ theorem certificateEigenvalue (H : Mat I) (γ lam : ℝ) (hlam : 0 < lam)
     rfl
   rw [hact, dotProduct_smul] at hq
   have hmassEq : (dotProduct (star v) v).re = ∑ i : I, ‖v i‖^2 := by
-    simp [dotProduct,Complex.conj_mul,Complex.normSq_eq_norm_sq]
+    have h := LTI.Intertwine.identityQuadratic (1 : ℝ) v
+    simpa only [Complex.ofReal_one,one_smul,Matrix.one_mulVec,one_mul,
+      LTI.Intertwine.squaredMass] using h
   have hr := (Complex.nonneg_iff.mp hq).1
   rw [smul_eq_mul,Complex.mul_re] at hr
   simp only [Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero, hmassEq] at hr
