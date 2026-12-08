@@ -16,9 +16,11 @@ theorem liftAdjoint {X Y Z : Type*} [Fintype X] [Fintype Y] [Fintype Z] [Decidab
     (e : X × Y ≃ Z) (H : Matrix Y Y ℂ) :
     (liftAlong e H).conjTranspose=liftAlong e H.conjTranspose := by
   ext x y
+  change star (if (e.symm y).1=(e.symm x).1 then H (e.symm y).2 (e.symm x).2 else 0) =
+    if (e.symm x).1=(e.symm y).1 then star (H (e.symm y).2 (e.symm x).2) else 0
   by_cases h : (e.symm x).1=(e.symm y).1
-  · simp [liftAlong,Matrix.conjTranspose_apply,h,h.symm]
-  · simp [liftAlong,Matrix.conjTranspose_apply,h,Ne.symm h]
+  · rw [if_pos h,if_pos h.symm]
+  · rw [if_neg h,if_neg (Ne.symm h),star_zero]
 
 theorem liftMul {X Y Z : Type*} [Fintype X] [Fintype Y] [Fintype Z] [DecidableEq X]
     (e : X × Y ≃ Z) (H K : Matrix Y Y ℂ) :
@@ -81,7 +83,10 @@ theorem uniformParentValue {k : ℕ} (q : Op d (k+1)) (n : ℕ)
     (ρ : Op d (k+n+1)) (hρ : LocallyTI ρ) (j : ℕ) (hj : j ≤ n) :
     expectation ρ (parentTerm q n j)=expectation ρ (parentTerm q n 0) := by
   cases n with
-  | zero => have h : j=0 := by omega; subst j; rfl
+  | zero =>
+    have h : j=0 := by omega
+    subst j
+    rfl
   | succ n =>
     induction j with
     | zero => rfl

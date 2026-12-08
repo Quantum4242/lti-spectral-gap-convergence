@@ -68,8 +68,12 @@ theorem tensorComplementLe (P : Mat X X) (Q : Mat Y Y)
     1-tensorBlock P Q ≤ tensorBlock (1-P) (1 : Mat Y Y) + tensorBlock (1 : Mat X X) (1-Q) := by
   apply Matrix.le_iff.mpr
   have h := tensorPositive (1-P) (1-Q) (complementPositive P hP hPP) (complementPositive Q hQ hQQ)
-  rw [tensorSubLeft,tensorSubRight,tensorSubRight,tensorBlockOne] at h
-  convert h using 1 <;> abel
+  have he : tensorBlock (1-P) (1 : Mat Y Y) + tensorBlock (1 : Mat X X) (1-Q) -
+      (1-tensorBlock P Q) = tensorBlock (1-P) (1-Q) := by
+    rw [tensorSubLeft,tensorSubRight,tensorSubLeft,tensorSubRight,tensorSubRight,tensorBlockOne]
+    abel
+  rw [he]
+  exact h
 
 theorem tensorParentGap (P H : Mat X X) (Q K : Mat Y Y) (g : ℝ)
     (hg : 0 ≤ g) (hP : P.IsHermitian) (hPP : P*P=P)
