@@ -73,7 +73,8 @@ theorem rankOnePairing (R : Mat I) (v : I → ℂ) :
   intro i _
   apply Finset.sum_congr rfl
   intro j _
-  change R i j * (v j * star (v i)) = R i j * star (v i) * v j
+  change R i j * Matrix.vecMulVec v (star v) j i = star v i * (R i j * v j)
+  rw [Matrix.vecMulVec_apply]
   ring
 
 theorem positiveTraceRepresenter (f : Mat I →ₗ[ℝ] ℝ)

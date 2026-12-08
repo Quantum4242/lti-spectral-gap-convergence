@@ -13,8 +13,14 @@ set_option maxHeartbeats 1000000
 def translation (i : G) : G ≃ G where
   toFun j := i+j
   invFun j := j-i
-  left_inv := by intro j; abel
-  right_inv := by intro j; abel
+  left_inv := by
+    intro j
+    change (i+j)-i=j
+    simp [sub_eq_add_neg,add_comm,add_left_comm,add_assoc]
+  right_inv := by
+    intro j
+    change i+(j-i)=j
+    simp [sub_eq_add_neg,add_comm,add_left_comm,add_assoc]
 
 noncomputable def total (H : G → Mat I) : Mat I := ∑ i : G, H i
 noncomputable def correlation (H : G → Mat I) (s : G) : Mat I := ∑ i : G, H i * H (i+s)
@@ -63,11 +69,14 @@ theorem splitOffsets (H : G → Mat I) (S : Finset G)
   have hu : T ∪ (Finset.univ \ T) = Finset.univ := by
     ext s; simp; tauto
   have hd : Disjoint T (Finset.univ \ T) := Finset.disjoint_left.mpr (fun s hs ht => (Finset.mem_sdiff.mp ht).2 hs)
-  rw [← hu, Finset.sum_union hd]
+  have hsplit : (∑ s : G, correlation H s) =
+      (∑ s ∈ T, correlation H s) + ∑ s ∈ Finset.univ \ T, correlation H s := by
+    conv_lhs => rw [← hu]
+    rw [Finset.sum_union hd]
+  rw [hsplit]
   have hs : (∑ s ∈ S.image (fun s => -s), correlation H s) = ∑ s ∈ S, correlation H (-s) := by
     rw [Finset.sum_image]
-    intro x _ y _ h
-    exact neg_injective h
+    <;> aesop
   have hnot : (0 : G) ∉ S ∪ S.image (fun s => -s) := by simp [hzero,hneg]
   change (∑ s ∈ insert 0 (S ∪ S.image (fun s => -s)), correlation H s) + _ = _
   rw [Finset.sum_insert hnot, Finset.sum_union hdisj, hs, Finset.sum_add_distrib]
@@ -81,7 +90,11 @@ theorem sumLocalSquare (H : G → Mat I) (S : Finset G) :
     (∑ i : G, localSquare H S i)=correlation H 0+∑ s ∈ S, (correlation H s+reverseCorrelation H s) := by
   unfold localSquare correlation reverseCorrelation
   simp only [add_zero, Finset.sum_add_distrib]
-  congr 1 <;> rw [Finset.sum_comm]
+  have h₁ : (∑ i : G, ∑ s ∈ S, H i * H (i+s)) =
+      ∑ s ∈ S, ∑ i : G, H i * H (i+s) := Finset.sum_comm
+  have h₂ : (∑ i : G, ∑ s ∈ S, H (i+s) * H i) =
+      ∑ s ∈ S, ∑ i : G, H (i+s) * H i := Finset.sum_comm
+  rw [h₁,h₂]
 
 theorem squareCertificate (H Y : G → Mat I) (S : Finset G) (γ : ℝ) (t : G)
     (hzero : (0 : G) ∉ S) (hdisj : Disjoint S (S.image fun s => -s))
@@ -103,13 +116,17 @@ theorem squareCertificate (H Y : G → Mat I) (S : Finset G) (γ : ℝ) (t : G)
   have h := hp.add hr
   convert h using 1 <;> abel
 
-theorem certificateEigenvalue (H : Mat I) (γ λ : ℝ) (hλ : 0 < λ)
-    (v : I → ℂ) (hv : v ≠ 0) (he : H.mulVec v=(λ : ℂ) • v)
-    (hcert : (H*H-(γ : ℂ) • H).PosSemidef) : γ ≤ λ := by
+theorem certificateEigenvalue (H : Mat I) (γ lam : ℝ) (hlam : 0 < lam)
+    (v : I → ℂ) (hv : v ≠ 0) (he : H.mulVec v=(lam : ℂ) • v)
+    (hcert : (H*H-(γ : ℂ) • H).PosSemidef) : γ ≤ lam := by
   have hq := (Matrix.posSemidef_iff_dotProduct_mulVec.mp hcert).2 v
   have hmass : 0 < (∑ i : I, ‖v i‖^2) := LTI.BlockProjection.positiveMass v hv
-  have hact : (H*H-(γ : ℂ) • H).mulVec v = ((λ*λ-γ*λ : ℝ) : ℂ) • v := by
-    rw [Matrix.sub_mulVec, ← Matrix.mulVec_mulVec, he, Matrix.mulVec_smul, he, Matrix.smul_mulVec, smul_smul, smul_smul, ← sub_smul]
+  have hs : (H*H).mulVec v = ((lam : ℂ)*(lam : ℂ)) • v := by
+    rw [← Matrix.mulVec_mulVec,he,Matrix.mulVec_smul,he,smul_smul]
+  have ht : ((γ : ℂ) • H).mulVec v = ((γ : ℂ)*(lam : ℂ)) • v := by
+    rw [Matrix.smul_mulVec,he,smul_smul]
+  have hact : (H*H-(γ : ℂ) • H).mulVec v = ((lam*lam-γ*lam : ℝ) : ℂ) • v := by
+    rw [Matrix.sub_mulVec,hs,ht,← sub_smul]
     push_cast
     rfl
   rw [hact, dotProduct_smul] at hq
@@ -118,9 +135,9 @@ theorem certificateEigenvalue (H : Mat I) (γ λ : ℝ) (hλ : 0 < λ)
   have hr := (Complex.nonneg_iff.mp hq).1
   rw [smul_eq_mul,Complex.mul_re] at hr
   simp only [Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero, hmassEq] at hr
-  have hnon : 0 ≤ λ*λ-γ*λ := nonneg_of_mul_nonneg_left hr hmass
-  have hprod : 0 ≤ (λ-γ)*λ := by linarith only [hnon]
-  exact sub_nonneg.mp (nonneg_of_mul_nonneg_left hprod hλ)
+  have hnon : 0 ≤ lam*lam-γ*lam := nonneg_of_mul_nonneg_left hr hmass
+  have hprod : 0 ≤ (lam-γ)*lam := by linarith only [hnon]
+  exact sub_nonneg.mp (nonneg_of_mul_nonneg_left hprod hlam)
 end LTI.PeriodicCertificate
 
 #print axioms LTI.PeriodicCertificate.squareCorrelation

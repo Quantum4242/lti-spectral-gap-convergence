@@ -30,8 +30,8 @@ def expectation (ρ H : Op d n) : ℝ :=
 /-- Embed a nearest-neighbor interaction at bond j, zero outside range. -/
 noncomputable def bond (h : Matrix (d × d) (d × d) ℂ) (n j : ℕ) : Op d n := by
   classical
-  exact if hj : j+1 < n then
-    fun x y => if ∀ i : Fin n, i.val ≠ j → i.val ≠ j+1 → x i = y i then
+  exact fun x y => if hj : j+1 < n then
+    if ∀ i : Fin n, i.val ≠ j → i.val ≠ j+1 → x i = y i then
       h (x ⟨j, by omega⟩, x ⟨j+1, hj⟩) (y ⟨j, by omega⟩, y ⟨j+1, hj⟩)
     else 0
   else 0
