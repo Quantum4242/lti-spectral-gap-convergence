@@ -21,7 +21,8 @@ theorem fixedWindowApproximation (g : ℝ) (γ : ℕ → ℝ)
   let B : ℕ → ℝ := fun m => (1+t m)*b m
   have hB (m : ℕ) : 0 < B m := mul_pos (by linarith [ht m]) (hb m)
   have hBLim : Tendsto B atTop (𝓝 1) := by
-    have h := (tendsto_const_nhds.add htLim).mul hbLim
+    have hconst : Tendsto (fun _ : ℕ => (1 : ℝ)) atTop (𝓝 1) := tendsto_const_nhds
+    have h := (hconst.add htLim).mul hbLim
     simpa [B] using h
   let c : ℕ → ℝ := fun m => a m / B m * g
   have hcLim : Tendsto c atTop (𝓝 g) := by
@@ -37,7 +38,7 @@ theorem fixedWindowApproximation (g : ℝ) (γ : ℕ → ℝ)
   let K := 2 + (1+(t m₀)⁻¹)*C m₀/B m₀
   have hK : 0 ≤ K := by
     dsimp [K]
-    positivity
+    exact add_nonneg (by norm_num) (div_nonneg (mul_nonneg (add_nonneg zero_le_one (inv_nonneg.mpr (ht m₀).le)) (hC m₀)) (hB m₀).le)
   have hlarge : ∀ᶠ n in atTop, (2*K/ε) ≤ L m₀ n :=
     (hL m₀).eventually (eventually_ge_atTop (2*K/ε))
   have hfinal : ∀ᶠ n in atTop, g-ε ≤ γ n := by
@@ -84,10 +85,11 @@ theorem qualitativeSandwich (g : ℝ) (γ Δ : ℕ → ℝ)
   have hγ (m : ℕ) : γ m ≤ g := by
     by_contra hn
     have hp : 0 < (γ m-g)/2 := by linarith
-    have he : ∀ᶠ N in atTop, γ m ≤ g+(γ m-g)/2 := by
+    have he : ∀ᶠ N : ℕ in atTop, γ m ≤ g+(γ m-g)/2 := by
       filter_upwards [hsound m,hperiodic _ hp] with N h₁ h₂
       exact h₁.trans h₂
-    obtain ⟨_,hh⟩ := he.exists
+    obtain ⟨N,hh⟩ := (eventually_atTop.mp he)
+    have hh' := hh N le_rfl
     linarith
   refine ⟨LTI.convergenceFromBounds γ g hγ hlower, ?_⟩
   rw [Metric.tendsto_atTop]

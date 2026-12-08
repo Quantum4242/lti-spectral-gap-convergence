@@ -182,7 +182,7 @@ theorem consBond (h : Matrix (d × d) (d × d) ℂ) (n j : ℕ)
     constructor
     · intro hh
       refine ⟨?_, ?_⟩
-      · have hz := hh (0 : Fin (n+1)) (by simp) (by omega)
+      · have hz := hh (0 : Fin (n+1)) (by simp) (by change 0 ≠ j+2; omega)
         simpa only [Fin.cons_zero] using hz
       · intro i hi hi'
         have hh' := hh i.succ (by simp only [Fin.val_succ]; omega)
@@ -199,7 +199,9 @@ theorem consBond (h : Matrix (d × d) (d × d) ℂ) (n j : ℕ)
       (⟨j, by omega⟩ : Fin n).succ := by apply Fin.ext; rfl
   have h₂ : (⟨j+2, by omega⟩ : Fin (n+1)) =
       (⟨j+1, hj⟩ : Fin n).succ := by apply Fin.ext; rfl
-  simp only [bond, dif_pos hj, dif_pos hj', h₁, h₂, Fin.cons_succ, hp]
+  unfold bond
+  rw [dif_pos hj', dif_pos hj]
+  simp only [h₁, h₂, Fin.cons_succ, hp]
   by_cases hab : a = b <;> simp [hab]
 
 theorem snocBond (h : Matrix (d × d) (d × d) ℂ) (n j : ℕ)
@@ -232,7 +234,9 @@ theorem snocBond (h : Matrix (d × d) (d × d) ℂ) (n j : ℕ)
       (⟨j, by omega⟩ : Fin n).castSucc := by apply Fin.ext; rfl
   have h₂ : (⟨j+1, hj'⟩ : Fin (n+1)) =
       (⟨j+1, hj⟩ : Fin n).castSucc := by apply Fin.ext; rfl
-  simp only [bond, dif_pos hj, dif_pos hj', h₁, h₂, Fin.snoc_castSucc, hp]
+  unfold bond
+  rw [dif_pos hj', dif_pos hj]
+  simp only [h₁, h₂, Fin.snoc_castSucc, hp]
   by_cases hab : a = b <;> simp [hab]
 
 theorem traceFirstBond (h : Matrix (d × d) (d × d) ℂ) (n j : ℕ)
