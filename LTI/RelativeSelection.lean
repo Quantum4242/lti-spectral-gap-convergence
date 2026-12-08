@@ -177,7 +177,7 @@ theorem consBond (h : Matrix (d × d) (d × d) ℂ) (n j : ℕ)
   classical
   have hj' : (j+1)+1 < n+1 := by omega
   have hp : (∀ i : Fin (n+1), i.val ≠ j+1 → i.val ≠ j+2 →
-      Fin.cons a x i = Fin.cons b y i) ↔
+      Fin.cons (α := fun _ : Fin (n+1) => d) a x i = Fin.cons (α := fun _ : Fin (n+1) => d) b y i) ↔
       a = b ∧ (∀ i : Fin n, i.val ≠ j → i.val ≠ j+1 → x i = y i) := by
     constructor
     · intro hh
@@ -209,7 +209,7 @@ theorem snocBond (h : Matrix (d × d) (d × d) ℂ) (n j : ℕ)
   classical
   have hj' : j+1 < n+1 := by omega
   have hp : (∀ i : Fin (n+1), i.val ≠ j → i.val ≠ j+1 →
-      Fin.snoc x a i = Fin.snoc y b i) ↔
+      Fin.snoc (α := fun _ : Fin (n+1) => d) x a i = Fin.snoc (α := fun _ : Fin (n+1) => d) y b i) ↔
       a = b ∧ (∀ i : Fin n, i.val ≠ j → i.val ≠ j+1 → x i = y i) := by
     constructor
     · intro hh
