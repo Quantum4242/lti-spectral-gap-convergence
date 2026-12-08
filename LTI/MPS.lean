@@ -409,7 +409,7 @@ theorem physicalKrausMatrix (Wout : Matrix Y (V × J) ℂ)
         (Wout * (resetMatrix η j * (G * P : Matrix (O × J) X ℂ) :
           Matrix (V × J) X ℂ) : Matrix Y X ℂ) v := by
   unfold physicalKrausVector
-  simp only [Matrix.mulVec_mulVec]
+  simp only [Matrix.mulVec_mulVec] <;> rfl
 
 /-- Uniform physical Kraus mass bounds, derived from the two block
 Gram bounds, a left inverse on the projected support, and the explicit
