@@ -25,3 +25,7 @@ Run 47996241128: all nine scalar and real reset/Gram lemmas compiled and passed 
 ## Checkpoint 4
 
 Run 47996781178 completed successfully: all 13 audited theorems depend only on propext, Classical.choice and Quot.sound. Stage 4 adds the explicit periodic trace contraction and the injective-block local excitation representation, including the quantification over arbitrary finite buffer spaces after the local operator has been chosen. It also adds right partial-trace pairing and the complement compression matrix identity. These are pending CI. The full physical sewing and local energy comparison remain open formalization tasks.
+
+## Checkpoint 5 (pending CI)
+
+CenteredLimit defines the concrete family of matrix marginals on odd centered intervals, and proves compact extraction under uniform entry bounds, eventual positivity and trace-one preservation, consistency under outer-site partial trace, and passage of fixed local expectation limits/lower bounds. GramEntry establishes the required bound for normalized Gram factors; arbitrary positive-matrix factorization and construction of the actual compressed finite-volume sequence remain to be connected. The theorem about physical relative energy comparison has not yet been established in Lean.

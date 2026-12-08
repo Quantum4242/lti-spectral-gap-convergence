@@ -94,9 +94,162 @@ theorem complementCompression {X : Type*} [Fintype X] [DecidableEq X]
   rw [sub_mul, one_mul, hL, sub_zero, mul_sub, mul_one, hR, sub_zero]
 
 end PartialTrace
+section CenteredLimit
+
+open Filter
+open scoped Topology
+
+/-- Matrix entries of the marginals on all centered odd intervals.
+The dependent function type carries the countable product topology. -/
+abbrev CenteredFamily (d : Type*) :=
+  (m : ℕ) → Word d (2*m+1) → Word d (2*m+1) → ℂ
+
+/-- Discard the two outermost sites of a centered odd interval. -/
+def centerTrace (m : ℕ) (ρ : Op d (2*(m+1)+1)) : Op d (2*m+1) :=
+  Matrix.of fun x y =>
+    ∑ a : d, ∑ b : d, ρ (Fin.cons a (Fin.snoc x b)) (Fin.cons a (Fin.snoc y b))
+
+/-- Entrywise compactness for a sequence of uniformly bounded centered
+marginal arrays. Values outside the available finite volume may be padded
+with zero. -/
+theorem centeredCompact (ρ : ℕ → CenteredFamily d)
+    (hbound : ∀ n m x y, ‖ρ n m x y‖ ≤ 1) :
+    ∃ F : CenteredFamily d, ∃ φ : ℕ → ℕ,
+      StrictMono φ ∧ Tendsto (ρ ∘ φ) atTop (𝓝 F) := by
+  classical
+  let S : Set (CenteredFamily d) :=
+    Set.pi Set.univ (fun m => Set.pi Set.univ (fun _ : Word d (2*m+1) =>
+      Set.pi Set.univ (fun _ : Word d (2*m+1) => Metric.closedBall (0 : ℂ) 1)))
+  have hc : IsCompact S := by
+    exact isCompact_univ_pi (fun _ => isCompact_univ_pi (fun _ =>
+      isCompact_univ_pi (fun _ => isCompact_closedBall _ _)))
+  have hm : ∀ n, ρ n ∈ S := by
+    intro n
+    simpa [S, Set.mem_pi, Metric.mem_closedBall, dist_zero_right] using hbound n
+  obtain ⟨F, _, φ, hφ, ht⟩ := hc.tendsto_subseq hm
+  exact ⟨F, φ, hφ, ht⟩
+
+/-- The same subsequence limit preserves every eventually valid closed
+condition, including conditions involving more than one marginal. -/
+theorem limitClosedConstraint (ρ : ℕ → CenteredFamily d)
+    (F : CenteredFamily d) (φ : ℕ → ℕ)
+    (hφ : StrictMono φ) (ht : Tendsto (ρ ∘ φ) atTop (𝓝 F))
+    (S : Set (CenteredFamily d)) (hS : IsClosed S)
+    (he : ∀ᶠ n in atTop, ρ n ∈ S) : F ∈ S := by
+  exact hS.mem_of_tendsto ht (he.comp_tendsto hφ.tendsto_atTop)
+
+/-- Limit of bounded, eventually normalized positive and consistent
+marginals is an infinite centered density family. The entry bound for
+the finite approximants is an explicit input here. -/
+theorem centeredLimitState (ρ : ℕ → CenteredFamily d)
+    (hbound : ∀ n m x y, ‖ρ n m x y‖ ≤ 1)
+    (hstate : ∀ m, ∀ᶠ n in atTop, Positive (ρ n m) ∧ Matrix.trace (ρ n m) = 1)
+    (hcons : ∀ m, ∀ᶠ n in atTop, centerTrace m (ρ n (m+1)) = ρ n m) :
+    ∃ F : CenteredFamily d, ∃ φ : ℕ → ℕ,
+      StrictMono φ ∧ Tendsto (ρ ∘ φ) atTop (𝓝 F) ∧
+      (∀ m, Positive (F m) ∧ Matrix.trace (F m) = 1) ∧
+      (∀ m, centerTrace m (F (m+1)) = F m) := by
+  classical
+  obtain ⟨F, φ, hφ, ht⟩ := centeredCompact ρ hbound
+  have hc (S : Set (CenteredFamily d)) (hS : IsClosed S)
+      (he : ∀ᶠ n in atTop, ρ n ∈ S) : F ∈ S :=
+    limitClosedConstraint ρ F φ hφ ht S hS he
+  refine ⟨F, φ, hφ, ht, ?_, ?_⟩
+  · intro m
+    constructor
+    · constructor
+      · intro x y
+        have hS : IsClosed {G : CenteredFamily d | G m y x = star (G m x y)} :=
+          isClosed_eq (by fun_prop) (by fun_prop)
+        exact hc _ hS ((hstate m).mono fun _ hn => hn.1.1 x y)
+      · intro v
+        have hS : IsClosed {G : CenteredFamily d |
+            0 ≤ (∑ x : Word d (2*m+1), ∑ y : Word d (2*m+1),
+              star (v x) * G m x y * v y).re} :=
+          isClosed_le continuous_const (by fun_prop)
+        exact hc _ hS ((hstate m).mono fun _ hn => hn.1.2 v)
+    · have hS : IsClosed {G : CenteredFamily d | Matrix.trace (G m) = 1} :=
+        isClosed_eq (by unfold Matrix.trace; fun_prop) continuous_const
+      exact hc _ hS ((hstate m).mono fun _ hn => hn.2)
+  · intro m
+    ext x y
+    have hS : IsClosed {G : CenteredFamily d |
+        centerTrace m (G (m+1)) x y = G m x y} :=
+      isClosed_eq (by unfold centerTrace; simp only [Matrix.of_apply]; fun_prop) (by fun_prop)
+    exact hc _ hS ((hcons m).mono fun _ hn => congrArg (fun M : Op d (2*m+1) => M x y) hn)
+
+/-- Expectation of any fixed local operator is continuous in the
+centered-marginal product topology. -/
+theorem centeredExpectationContinuous (m : ℕ) (H : Op d (2*m+1)) :
+    Continuous (fun G : CenteredFamily d => expectation (G m) H) := by
+  unfold expectation
+  fun_prop
+
+/-- A local expectation tending to zero passes to the same centered
+subsequence limit. -/
+theorem centeredExpectationZero (ρ : ℕ → CenteredFamily d)
+    (F : CenteredFamily d) (φ : ℕ → ℕ) (hφ : StrictMono φ)
+    (ht : Tendsto (ρ ∘ φ) atTop (𝓝 F))
+    (m : ℕ) (H : Op d (2*m+1))
+    (hz : Tendsto (fun n => expectation (ρ n m) H) atTop (𝓝 0)) :
+    expectation (F m) H = 0 := by
+  have ha := (centeredExpectationContinuous m H).tendsto F
+  exact tendsto_nhds_unique (ha.comp ht) (hz.comp hφ.tendsto_atTop)
+
+/-- A positive lower bound for a fixed local expectation also passes to
+the centered limit. -/
+theorem centeredExpectationLower (ρ : ℕ → CenteredFamily d)
+    (F : CenteredFamily d) (φ : ℕ → ℕ) (hφ : StrictMono φ)
+    (ht : Tendsto (ρ ∘ φ) atTop (𝓝 F))
+    (m : ℕ) (H : Op d (2*m+1)) (ε : ℝ)
+    (he : ∀ᶠ n in atTop, ε ≤ expectation (ρ n m) H) :
+    ε ≤ expectation (F m) H := by
+  have hS : IsClosed {G : CenteredFamily d | ε ≤ expectation (G m) H} :=
+    isClosed_le continuous_const (centeredExpectationContinuous m H)
+  exact limitClosedConstraint ρ F φ hφ ht _ hS he
+
+end CenteredLimit
+
+section GramEntry
+variable {X Y : Type*} [Fintype X] [Fintype Y]
+
+/-- Normalized Gram factors give the uniform entry bound required by
+centeredCompact. Conversion of an arbitrary positive density matrix
+to such a factor is a separate spectral-theory step. -/
+theorem normalizedGramEntry (B : Matrix X Y ℂ)
+    (h : (∑ i : X, ∑ j : Y, ‖B i j‖ ^ 2) = 1) (x y : X) :
+    ‖(B * B.conjTranspose) x y‖ ≤ 1 := by
+  classical
+  have row (i : X) : (∑ j : Y, ‖B i j‖ ^ 2) ≤ 1 := by
+    rw [← h]
+    exact Finset.single_le_sum (f := fun k : X => ∑ j : Y, ‖B k j‖ ^ 2)
+      (fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _) (Finset.mem_univ i)
+  calc
+    ‖(B * B.conjTranspose) x y‖ ≤ ∑ j : Y, ‖B x j * star (B y j)‖ := by
+      rw [Matrix.mul_apply]
+      exact norm_sum_le _ _
+    _ = ∑ j : Y, ‖B x j‖ * ‖B y j‖ := by simp [norm_mul]
+    _ ≤ ∑ j : Y, (‖B x j‖ ^ 2 + ‖B y j‖ ^ 2) / 2 := by
+      apply Finset.sum_le_sum
+      intro j _
+      nlinarith [sq_nonneg (‖B x j‖ - ‖B y j‖)]
+    _ = ((∑ j : Y, ‖B x j‖ ^ 2) + ∑ j : Y, ‖B y j‖ ^ 2) / 2 := by
+      rw [Finset.sum_div, Finset.sum_add_distrib]
+    _ ≤ 1 := by linarith [row x, row y]
+
+end GramEntry
+
 end LTI.Chain
 
 #print axioms LTI.Chain.partialTraceLeftPairing
 
 #print axioms LTI.Chain.partialTraceRightPairing
 #print axioms LTI.Chain.complementCompression
+
+#print axioms LTI.Chain.centeredCompact
+#print axioms LTI.Chain.limitClosedConstraint
+#print axioms LTI.Chain.centeredLimitState
+#print axioms LTI.Chain.centeredExpectationContinuous
+#print axioms LTI.Chain.centeredExpectationZero
+#print axioms LTI.Chain.centeredExpectationLower
+#print axioms LTI.Chain.normalizedGramEntry
