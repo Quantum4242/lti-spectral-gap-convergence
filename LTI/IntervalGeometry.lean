@@ -107,8 +107,16 @@ theorem centeredIntervalValue (N m : ℕ) (hm : m ≤ N)
     by_cases he : m=N+1
     · subst m
       rw [LTI.Chain.centeredRestrictionTop]
-      have hi : N+1-(N+1)=0 := by omega
-      rw [hi,intervalWhole]
+      calc
+        expectation rho A = expectation rho (intervalLift (2*(N+1)+1) (2*(N+1)+1) 0 (by omega) A) :=
+          (congrArg (expectation rho) (intervalWhole (2*(N+1)+1) A)).symm
+        _ = _ := by
+          congr 1
+          unfold intervalLift
+          congr 1
+          ext a
+          change 0+a.val=(N+1-(N+1))+a.val
+          omega
     · have hle : m ≤ N := by omega
       rw [LTI.Chain.centeredRestrictionBelow N m rho hle,ih m hle (centerTrace N rho) A]
       rw [LTI.RelativeSelection.centerTraceTwo]
