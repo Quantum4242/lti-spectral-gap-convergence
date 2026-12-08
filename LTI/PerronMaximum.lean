@@ -58,7 +58,8 @@ theorem maximalSubeigenvector
     change Matrix.trace (((t⁻¹ : ℝ) : ℂ) • X) = 1
     rw [Matrix.trace_smul, htraceReal X hpX]
     change ((t⁻¹ : ℝ) : ℂ) * (t : ℂ) = 1
-    rw [← Complex.ofReal_inv, inv_mul_cancel₀ htC]
+    have hreal : t⁻¹ * t = (1 : ℝ) := inv_mul_cancel₀ (ne_of_gt ht)
+    exact_mod_cast hreal
   have hbetterY : (T Y - ((lam+e : ℝ) : ℂ) • Y).PosSemidef := by
     have h := hbetter.smul htn
     change (T (((t⁻¹ : ℝ) : ℂ) • X) - ((lam+e : ℝ) : ℂ) •

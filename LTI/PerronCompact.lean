@@ -63,12 +63,9 @@ theorem densitiesCompact : IsCompact (densities D) := by
   refine hc.of_isClosed_subset hclosed ?_
   intro X hX
   change X.PosSemidef ∧ Matrix.trace X = 1 at hX
-  change X ∈ Set.pi Set.univ (fun _ : D =>
-    Set.pi Set.univ (fun _ : D => Metric.closedBall (0 : ℂ) 1))
-  rw [Set.mem_pi]
-  intro x _
-  rw [Set.mem_pi]
-  intro y _
+  change ∀ x : D, x ∈ (Set.univ : Set D) →
+    ∀ y : D, y ∈ (Set.univ : Set D) → X x y ∈ Metric.closedBall (0 : ℂ) 1
+  intro x _ y _
   rw [Metric.mem_closedBall, dist_zero_right]
   exact densityEntry X hX.1 hX.2 x y
 theorem subeigenTraceBound (T : Mat D →ₗ[ℂ] Mat D) (X : Mat D) (μ : ℝ)
@@ -120,6 +117,77 @@ theorem maximalSubeigenAttained (T : Mat D →ₗ[ℂ] Mat D)
   by_cases hμ : lam0 ≤ μ
   · exact hmax (show (X,μ) ∈ C from ⟨⟨hX,ht⟩,hμ,hs⟩)
   · exact (le_of_lt (lt_of_not_ge hμ)).trans hp.2.1
+/-- The trace of a PSD matrix bounds it above by a scalar identity. -/
+theorem psdTraceCap (X : Mat D) (hX : X.PosSemidef) :
+    (((Matrix.trace X).re : ℂ) • (1 : Mat D) - X).PosSemidef := by
+  classical
+  let e : D → ℝ := hX.isHermitian.eigenvalues
+  let t : ℝ := (Matrix.trace X).re
+  let U : Mat D := hX.isHermitian.eigenvectorUnitary
+  let A : Mat D := Matrix.diagonal (fun i => (e i : ℂ))
+  let B : Mat D := Matrix.diagonal (fun i => ((t-e i : ℝ) : ℂ))
+  have ht : t = ∑ i : D, e i := by
+    have h := congrArg Complex.reLm hX.isHermitian.trace_eq_sum_eigenvalues
+    rw [map_sum] at h
+    simpa [e, t] using h
+  have he (i : D) : e i ≤ t := by
+    rw [ht]
+    exact Finset.single_le_sum (fun j _ => hX.eigenvalues_nonneg j) (Finset.mem_univ i)
+  have hB : B.PosSemidef := by
+    change (Matrix.diagonal (fun i : D => ((t-e i : ℝ) : ℂ))).PosSemidef
+    apply Matrix.PosSemidef.diagonal
+    intro i
+    exact Complex.nonneg_iff.mpr ⟨by simpa using sub_nonneg.mpr (he i), by simp⟩
+  have hBA : B = (t : ℂ) • (1 : Mat D) - A := by
+    ext i j
+    by_cases hij : i = j <;> simp [B, A, Matrix.one_apply, Matrix.diagonal_apply, hij,
+      Complex.ofReal_sub]
+  have hu : U * U.conjTranspose = 1 := by
+    simpa only [U, ← Matrix.star_eq_conjTranspose] using
+      Unitary.coe_mul_star_self hX.isHermitian.eigenvectorUnitary
+  have hs : X = U * A * U.conjTranspose := by
+    simpa only [U, A, e, Function.comp_apply, Unitary.conjStarAlgAut_apply,
+      Matrix.star_eq_conjTranspose] using hX.isHermitian.spectral_theorem
+  have h := hB.mul_mul_conjTranspose_same U
+  rw [hBA, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul,
+    Matrix.mul_one, hu, ← hs] at h
+  exact h
+
+/-- The normalized identity supplies an explicit strictly positive seed. -/
+theorem positiveSeed [Nonempty D] (T : Mat D →ₗ[ℂ] Mat D) (delta : ℝ)
+    (hd : 0 < delta)
+    (hminor : ∀ X : Mat D, X.PosSemidef →
+      (T X - ((delta * (Matrix.trace X).re : ℝ) : ℂ) • (1 : Mat D)).PosSemidef) :
+    ∃ X : Mat D, ∃ lam : ℝ, 0 < lam ∧ X.PosSemidef ∧ Matrix.trace X = 1 ∧
+      (T X - (lam : ℂ) • X).PosSemidef := by
+  let n : ℝ := Fintype.card D
+  have hn : 0 < n := by
+    exact_mod_cast (Fintype.card_pos : 0 < Fintype.card D)
+  let X : Mat D := ((n⁻¹ : ℝ) : ℂ) • (1 : Mat D)
+  let lam : ℝ := delta * n
+  have hX : X.PosSemidef := by
+    apply Matrix.PosSemidef.one.smul
+    exact Complex.nonneg_iff.mpr ⟨by simpa using inv_nonneg.mpr hn.le, by simp⟩
+  have htr : Matrix.trace X = 1 := by
+    change Matrix.trace (((n⁻¹ : ℝ) : ℂ) • (1 : Mat D)) = 1
+    rw [Matrix.trace_smul, Matrix.trace_one]
+    change ((n⁻¹ : ℝ) : ℂ) * (Fintype.card D : ℂ) = 1
+    have he : (Fintype.card D : ℂ) = (n : ℂ) := by simp [n]
+    rw [he]
+    have hreal : n⁻¹ * n = (1 : ℝ) := inv_mul_cancel₀ (ne_of_gt hn)
+    exact_mod_cast hreal
+  have hscale : (lam : ℂ) • X = (delta : ℂ) • (1 : Mat D) := by
+    change ((delta*n : ℝ) : ℂ) • (((n⁻¹ : ℝ) : ℂ) • (1 : Mat D)) = _
+    rw [smul_smul]
+    have he : (delta*n) * n⁻¹ = delta := by
+      rw [mul_assoc, mul_inv_cancel₀ (ne_of_gt hn), mul_one]
+    have heC : ((delta*n : ℝ) : ℂ) * ((n⁻¹ : ℝ) : ℂ) = (delta : ℂ) := by
+      exact_mod_cast he
+    rw [heC]
+  refine ⟨X, lam, mul_pos hd hn, hX, htr, ?_⟩
+  rw [hscale]
+  simpa [htr] using hminor X hX
+
 end LTI.PerronCompact
 #print axioms LTI.PerronCompact.psdTraceReal
 #print axioms LTI.PerronCompact.psdTracePositive
@@ -128,3 +196,6 @@ end LTI.PerronCompact
 #print axioms LTI.PerronCompact.densitiesCompact
 #print axioms LTI.PerronCompact.subeigenTraceBound
 #print axioms LTI.PerronCompact.maximalSubeigenAttained
+
+#print axioms LTI.PerronCompact.psdTraceCap
+#print axioms LTI.PerronCompact.positiveSeed
