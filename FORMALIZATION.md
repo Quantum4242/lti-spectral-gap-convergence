@@ -29,3 +29,7 @@ Run 47996781178 completed successfully: all 13 audited theorems depend only on p
 ## Checkpoint 5 (pending CI)
 
 CenteredLimit defines the concrete family of matrix marginals on odd centered intervals, and proves compact extraction under uniform entry bounds, eventual positivity and trace-one preservation, consistency under outer-site partial trace, and passage of fixed local expectation limits/lower bounds. GramEntry establishes the required bound for normalized Gram factors; arbitrary positive-matrix factorization and construction of the actual compressed finite-volume sequence remain to be connected. The theorem about physical relative energy comparison has not yet been established in Lean.
+
+## Checkpoint 6/7
+
+Run 47997347930 verified 16 of 18 theorems; the remaining two were blocked by an unscoped matrix-vector notation. Commit 59740f4 replaced this by Matrix.mulVec. Stage 7 adds actual rectangular virtual Kraus matrices, their total mass identity, contraction with the inserted buffer, exact sewn-window coefficient identity for products of endpoint windows, and the boundary second-moment bound on complex vectors. The latter takes the physical norm bound and exact annihilation as explicit hypotheses; their derivation for the full whitened physical maps remains outstanding. No full physical theorem is claimed. Stage 7 pending CI.
