@@ -46,7 +46,7 @@ jobs:
           expected = set()
           for file in [Path('LTI.lean'), *Path('LTI').glob('*.lean')]:
               expected.update(re.findall(r'^#print axioms (LTI\.\S+)', file.read_text(), re.M))
-          assert len(expected) == 57, expected
+          assert len(expected) == 65, expected
           assert len(reports) == len(expected) and {name for name, _ in reports} == expected, reports
           for name, report in reports:
               assert set(report.replace(',', ' ').split()) <= {'propext', 'Classical.choice', 'Quot.sound'}, (name, report)

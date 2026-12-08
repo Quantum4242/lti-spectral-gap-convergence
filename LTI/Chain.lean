@@ -518,7 +518,7 @@ set_option maxHeartbeats 1000000
 
 /-- All centered restrictions of a single finite-volume matrix.
 Unavailable larger volumes are padded by zero, not by arbitrary states. -/
-def centeredRestriction : (N : ℕ) → Op d (2*N+1) → CenteredFamily d
+def centeredRestriction : (N : ℕ) → Op d (2*N+1) → (m : ℕ) → Op d (2*m+1)
   | 0, ρ => fun m =>
       if hm : m = 0 then cast (congrArg (fun k : ℕ => Op d (2*k+1)) hm.symm) ρ else 0
   | N+1, ρ => fun m =>
@@ -527,12 +527,12 @@ def centeredRestriction : (N : ℕ) → Op d (2*N+1) → CenteredFamily d
 
 theorem centeredRestrictionTop (N : ℕ) (ρ : Op d (2*N+1)) :
     centeredRestriction N ρ N = ρ := by
-  cases N <;> simp [centeredRestriction]
+  cases N <;> simp [centeredRestriction] <;> rfl
 
 theorem centeredRestrictionBelow (N m : ℕ) (ρ : Op d (2*(N+1)+1))
     (hm : m ≤ N) :
     centeredRestriction (N+1) ρ m = centeredRestriction N (centerTrace N ρ) m := by
-  simp only [centeredRestriction, dif_neg (show m ≠ N+1 by omega)]
+  simp only [centeredRestriction, dite_eq_right (show m ≠ N+1 by omega)]
 
 theorem centeredRestrictionAbove (N m : ℕ) (ρ : Op d (2*N+1))
     (hm : N < m) : centeredRestriction N ρ m = 0 := by
@@ -540,7 +540,7 @@ theorem centeredRestrictionAbove (N m : ℕ) (ρ : Op d (2*N+1))
   | zero =>
       simp [centeredRestriction, show m ≠ 0 by omega]
   | succ N ih =>
-      simp only [centeredRestriction, dif_neg (show m ≠ N+1 by omega)]
+      simp only [centeredRestriction, dite_eq_right (show m ≠ N+1 by omega)]
       exact ih m (centerTrace N ρ) (by omega)
 
 /-- Every available marginal has the same trace as the original
@@ -602,8 +602,8 @@ theorem centerTraceScale (m : ℕ) (ρ : Op d (2*(m+1)+1)) (a : ℂ) :
 The trace is a parameter so the exact original trace equation can be
 retained as a separate hypothesis. -/
 noncomputable def normalizedRestriction (N : ℕ) (ρ : Op d (2*N+1))
-    (t : ℝ) : CenteredFamily d :=
-  fun m => ((t⁻¹ : ℝ) : ℂ) • centeredRestriction N ρ m
+    (t : ℝ) : (m : ℕ) → Op d (2*m+1) :=
+  fun m => ((t⁻¹ : ℝ) : ℂ) • (centeredRestriction N ρ m : Op d (2*m+1))
 
 theorem normalizedRestrictionState (N m : ℕ) (ρ : Op d (2*N+1))
     (t : ℝ) (ht : 0 < t) (hp : Positive ρ) (htr : Matrix.trace ρ = (t : ℂ))
@@ -614,7 +614,9 @@ theorem normalizedRestrictionState (N m : ℕ) (ρ : Op d (2*N+1))
   constructor
   · exact positiveRealScale _ hpos _ (inv_nonneg.mpr ht.le)
   · have htC : (t : ℂ) ≠ 0 := by exact_mod_cast (ne_of_gt ht)
-    simp [normalizedRestriction, Matrix.trace_smul, htrace, htr, smul_eq_mul, htC]
+    unfold normalizedRestriction
+    rw [Matrix.trace_smul, htrace, htr]
+    simp [smul_eq_mul, htC]
 
 theorem normalizedRestrictionCons (N m : ℕ) (ρ : Op d (2*N+1))
     (t : ℝ) (hm : m < N) :
@@ -679,7 +681,7 @@ theorem noFiniteAnomalousSequence
     refine ⟨N₀, fun N hN => ?_⟩
     have hh := hN₀ N hN
     rw [Real.dist_eq, sub_zero] at hh ⊢
-    change |expectation ((((t N)⁻¹ : ℝ) : ℂ) • centeredRestriction N (τ N) m)
+    change |expectation ((((t N)⁻¹ : ℝ) : ℂ) • (centeredRestriction N (τ N) m : Op d (2*m+1)))
       (bond h (2*m+1) j)| < ε
     rw [expectationRealScale, abs_mul, abs_of_nonneg (hi N)]
     calc
@@ -689,7 +691,7 @@ theorem noFiniteAnomalousSequence
       _ < ε := by simpa using hh
   have hl : ∀ᶠ N in atTop, 1/M ≤ expectation (ρ N m₀) q := by
     filter_upwards [hparent] with N hN
-    change 1/M ≤ expectation ((((t N)⁻¹ : ℝ) : ℂ) • centeredRestriction N (τ N) m₀) q
+    change 1/M ≤ expectation ((((t N)⁻¹ : ℝ) : ℂ) • (centeredRestriction N (τ N) m₀ : Op d (2*m₀+1))) q
     rw [expectationRealScale, hN, mul_one]
     apply (div_le_iff₀ hM).mpr
     calc
@@ -699,6 +701,144 @@ theorem noFiniteAnomalousSequence
     (1/M) (div_pos (by norm_num) hM) hl
 
 end FiniteMarginalConstruction
+
+section ObservableRestriction
+
+open scoped ComplexOrder MatrixOrder Matrix.Norms.L2Operator
+variable [DecidableEq d]
+set_option maxHeartbeats 1000000
+
+section GeneralLift
+variable {A B X : Type*} [Fintype A] [Fintype B] [Fintype X] [DecidableEq A]
+
+/-- Local observable tensored with identity on the environment, in
+arbitrary physical coordinates specified by a bijection. -/
+def liftAlong (e : A × B ≃ X) (H : Matrix B B ℂ) : Matrix X X ℂ :=
+  Matrix.of fun x y =>
+    if (e.symm x).1 = (e.symm y).1 then H (e.symm x).2 (e.symm y).2 else 0
+
+def reduceAlong (e : A × B ≃ X) (ρ : Matrix X X ℂ) : Matrix B B ℂ :=
+  Matrix.of fun b c => ∑ a : A, ρ (e (a,b)) (e (a,c))
+
+/-- Exact trace duality of a partial trace and the local embedding.
+The bijection is arbitrary; this is valid also for nonnormalized matrices. -/
+theorem liftAlongTrace (e : A × B ≃ X) (ρ : Matrix X X ℂ)
+    (H : Matrix B B ℂ) :
+    Matrix.trace (ρ * liftAlong e H) = Matrix.trace (reduceAlong e ρ * H) := by
+  classical
+  simp only [Matrix.trace, Matrix.mul_apply]
+  calc
+    (∑ x : X, ∑ y : X, ρ x y * liftAlong e H y x) =
+        ∑ p : A × B, ∑ q : A × B, ρ (e p) (e q) * liftAlong e H (e q) (e p) := by
+          rw [← e.sum_comp (fun x => ∑ y : X, ρ x y * liftAlong e H y x)]
+          apply Finset.sum_congr rfl
+          intro p _
+          exact (e.sum_comp (fun y => ρ (e p) y * liftAlong e H y (e p))).symm
+    _ = ∑ a : A, ∑ b : B, ∑ c : B, ρ (e (a,b)) (e (a,c)) * H c b := by
+          simp only [Fintype.sum_prod_type, liftAlong, Matrix.of_apply,
+            Equiv.symm_apply_apply, mul_ite, mul_zero]
+          apply Finset.sum_congr rfl
+          intro a _
+          apply Finset.sum_congr rfl
+          intro b _
+          rw [Finset.sum_comm]
+          simp
+    _ = ∑ b : B, ∑ c : B, reduceAlong e ρ b c * H c b := by
+          simp only [reduceAlong, Matrix.of_apply, Finset.sum_mul]
+          rw [Finset.sum_comm]
+          apply Finset.sum_congr rfl
+          intro b _
+          rw [Finset.sum_comm]
+
+end GeneralLift
+
+/-- The two outer physical sites and the centered inner word uniquely
+specify an enlarged centered word. -/
+def centerEquiv (m : ℕ) : (d × d) × Word d (2*m+1) ≃ Word d (2*(m+1)+1) :=
+  (Equiv.prodAssoc d d (Word d (2*m+1))).trans
+    ((Equiv.prodCongr (Equiv.refl d) (Fin.snocEquiv (fun _ => d))).trans
+      (Fin.consEquiv (fun _ => d)))
+
+theorem centerEquivApply (m : ℕ) (a b : d) (x : Word d (2*m+1)) :
+    centerEquiv m ((a,b),x) = Fin.cons a (Fin.snoc x b) := rfl
+
+def centerLift (m : ℕ) (H : Op d (2*m+1)) : Op d (2*(m+1)+1) :=
+  liftAlong (centerEquiv m) H
+
+theorem centerTraceReduce (m : ℕ) (ρ : Op d (2*(m+1)+1)) :
+    centerTrace m ρ = reduceAlong (centerEquiv m) ρ := by
+  ext x y
+  simp [centerTrace, reduceAlong, Fintype.sum_prod_type, centerEquivApply]
+
+/-- Physical centered restriction preserves local expectations exactly. -/
+theorem centerTraceExpectation (m : ℕ) (ρ : Op d (2*(m+1)+1))
+    (H : Op d (2*m+1)) :
+    expectation (centerTrace m ρ) H = expectation ρ (centerLift m H) := by
+  rw [expectationTrace, expectationTrace, centerTraceReduce]
+  exact congrArg Complex.re (liftAlongTrace (centerEquiv m) ρ H).symm
+
+/-- Iterated lifting to the full physical volume. The zero branch is
+never used for available intervals. -/
+def centeredLift (m : ℕ) (H : Op d (2*m+1)) : (N : ℕ) → Op d (2*N+1)
+  | 0 => if hm : 0 = m then cast (congrArg (fun k : ℕ => Op d (2*k+1)) hm.symm) H else 0
+  | N+1 => if hm : N+1 = m then cast (congrArg (fun k : ℕ => Op d (2*k+1)) hm.symm) H
+      else centerLift N (centeredLift m H N)
+
+theorem centeredLiftTop (m : ℕ) (H : Op d (2*m+1)) :
+    centeredLift m H m = H := by
+  cases m <;> simp [centeredLift] <;> rfl
+
+theorem centeredRestrictionExpectation (N m : ℕ) (ρ : Op d (2*N+1))
+    (H : Op d (2*m+1)) (hm : m ≤ N) :
+    expectation (centeredRestriction N ρ m) H =
+      expectation ρ (centeredLift m H N) := by
+  induction N generalizing m with
+  | zero =>
+      have he : m = 0 := by omega
+      subst m
+      rw [centeredRestrictionTop, centeredLiftTop]
+  | succ N ih =>
+      by_cases he : m = N+1
+      · subst m
+        rw [centeredRestrictionTop, centeredLiftTop]
+      · rw [centeredRestrictionBelow N m ρ (by omega)]
+        rw [ih m (centerTrace N ρ) H (by omega), centerTraceExpectation]
+        simp only [centeredLift, dite_eq_right (show N+1 ≠ m by omega)]
+
+/-- For an orthogonal support projection the trace of its complement
+compression equals the expectation of the complementary projection. -/
+theorem compressedMass (ρ P : Op d n) (hP : P * P = P) :
+    (Matrix.trace ((1-P) * ρ * (1-P))).re = expectation ρ (1-P) := by
+  rw [expectationTrace]
+  apply congrArg Complex.re
+  have hX : (1-P) * (1-P) = 1-P := by
+    calc
+      (1-P) * (1-P) = (1-P) - (P - P*P) := by
+        simp only [sub_mul, mul_sub, one_mul, mul_one]
+      _ = 1-P := by rw [hP, sub_self, sub_zero]
+  calc
+    Matrix.trace ((1-P) * ρ * (1-P)) =
+        Matrix.trace (ρ * (1-P) * (1-P)) := by
+          rw [Matrix.mul_assoc (1-P) ρ (1-P), Matrix.trace_mul_comm (1-P)]
+    _ = Matrix.trace (ρ * (1-P)) := by rw [Matrix.mul_assoc, hX]
+
+/-- Compression does not lose the unit parent-observable expectation.
+Its trace is at least one whenever the observable is a positive
+contraction annihilating the removed support. -/
+theorem compressedMassLower (ρ P Q : Op d n) (hp : Positive ρ)
+    (hP : P.IsHermitian) (hL : P * Q = 0) (hR : Q * P = 0)
+    (hQ : (1-Q).PosSemidef) (hn : expectation ρ Q = 1) :
+    1 ≤ (Matrix.trace ((1-P) * ρ * (1-P))).re := by
+  let τ := (1-P) * ρ * (1-P)
+  have hτ : Positive τ := compressedPositive ρ P hp hP
+  have he : expectation τ Q = 1 := (compressedExpectation ρ P Q hL hR).trans hn
+  have h := expectationPSDNonneg τ (1-Q) ((positiveIffPSD τ).mp hτ) hQ
+  rw [expectationTrace, Matrix.mul_sub, Matrix.mul_one, Matrix.trace_sub, Complex.sub_re] at h
+  rw [expectationTrace] at he
+  change 1 ≤ (Matrix.trace τ).re
+  linarith
+
+end ObservableRestriction
 
 end LTI.Chain
 
@@ -745,3 +885,12 @@ end LTI.Chain
 #print axioms LTI.Chain.normalizedRestrictionCons
 #print axioms LTI.Chain.normalizedRestrictionEntry
 #print axioms LTI.Chain.noFiniteAnomalousSequence
+
+#print axioms LTI.Chain.liftAlongTrace
+#print axioms LTI.Chain.centerEquivApply
+#print axioms LTI.Chain.centerTraceReduce
+#print axioms LTI.Chain.centerTraceExpectation
+#print axioms LTI.Chain.centeredLiftTop
+#print axioms LTI.Chain.centeredRestrictionExpectation
+#print axioms LTI.Chain.compressedMass
+#print axioms LTI.Chain.compressedMassLower
