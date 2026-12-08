@@ -58,7 +58,7 @@ theorem reduceRankOne (v : P × Q → ℂ) :
       (Matrix.vecMulVec v (star v)) = reshape v * (reshape v).conjTranspose := by
   ext p p'
   simp only [LTI.Chain.reduceAlong, Matrix.of_apply, Matrix.vecMulVec_apply,
-    Matrix.mul_apply,Matrix.conjTranspose_apply,reshape,Equiv.prodComm_apply,Pi.star_apply]
+    Matrix.mul_apply,Matrix.conjTranspose_apply,reshape,Equiv.prodComm_apply,Pi.star_apply,Prod.swap]
 
 theorem reshapeLocal (A : Mat P P) (U : LTI.Transfer.Tensor P D)
     (B : LTI.Transfer.Tensor Q D) (v : P × Q → ℂ)
@@ -133,14 +133,14 @@ theorem excitationSumLimit {Qn : ℕ → Type*} [∀ n, Fintype (Qn n)]
       classical
       generalize (Finset.univ : Finset X) = S
       induction S using Finset.induction_on with
-      | empty => simp
+      | empty => simpa only [Finset.sum_empty] using (continuous_const : Continuous (fun _ : Mat P P => (0 : ℝ)))
       | insert i S hi ih =>
         simp only [Finset.sum_insert hi]
         exact (energyContinuous _).add ih
     classical
     generalize (Finset.univ : Finset J) = S
     induction S using Finset.induction_on with
-    | empty => simp
+    | empty => simpa only [Finset.sum_empty] using (continuous_const : Continuous (fun _ : Mat P P => (0 : ℝ)))
     | insert j S hj ih =>
       simp only [Finset.sum_insert hj]
       exact (hs j).add ih
