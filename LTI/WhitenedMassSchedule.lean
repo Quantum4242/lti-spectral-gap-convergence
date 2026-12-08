@@ -33,7 +33,11 @@ theorem gramMassEventually {Yn : ℕ → Type*} [∀ n, Fintype (Yn n)]
       atTop (𝓝 (0 : ℂ)) := by
     have hh := hG.sub (tendsto_const_nhds : Tendsto (fun _ : ℕ => (1 : Mat X X)) atTop (𝓝 1))
     have he := ((continuous_apply_apply i j).tendsto ((1 : Mat X X)-1)).comp hh
-    simpa only [Function.comp_def,sub_self,Matrix.zero_apply] using he
+    change Tendsto (fun n => ((W n).conjTranspose*W n-1 : Mat X X) i j)
+      atTop (𝓝 (((1 : Mat X X)-1) i j)) at he
+    have hz : (1 : Mat X X)-1=0 := sub_self _
+    rw [hz,Matrix.zero_apply] at he
+    exact he
   have hclose : ∀ᶠ n in atTop, ∀ i j : X, ‖((W n).conjTranspose*W n-1 : Mat X X) i j‖ ≤ δ := by
     rw [Filter.eventually_all]
     intro i
@@ -62,7 +66,7 @@ theorem chooseBlockLengths {Yn : ℕ → Type*} [∀ n, Fintype (Yn n)]
   exact ⟨fun m => max (k+m) (N m),fun m => le_max_left _ _,
     fun m n hn => hN m n ((le_max_right _ _).trans hn)⟩
 
-theorem fixedEndpointMassLimit (l u : ℝ) (hl : 0<l) (hu : 0<u)
+theorem fixedEndpointMassLimit (l u : ℝ) (hl : 0 < l) (hu : 0 < u)
     (lr ur : ℕ → ℝ) (hlr : Tendsto lr atTop (𝓝 1)) (hur : Tendsto ur atTop (𝓝 1)) :
     Tendsto (fun r => l^2*lr r/u^2) atTop (𝓝 (l^2/u^2)) ∧
     Tendsto (fun r => u^2*ur r/l^2) atTop (𝓝 (u^2/l^2)) := by
@@ -75,18 +79,22 @@ theorem endpointRatioLimit (l u : ℕ → ℝ)
     Tendsto (fun m => l m^2/u m^2) atTop (𝓝 1) ∧
     Tendsto (fun m => u m^2/l m^2) atTop (𝓝 1) := by
   constructor
-  · simpa only [one_pow,one_div,inv_one] using (hl.pow 2).div (hu.pow 2) (by norm_num : (1:ℝ)^2≠0)
-  · simpa only [one_pow,one_div,inv_one] using (hu.pow 2).div (hl.pow 2) (by norm_num : (1:ℝ)^2≠0)
+  · have h := (hl.pow 2).div (hu.pow 2) (by norm_num : (1:ℝ)^2 ≠ 0)
+    change Tendsto (fun m => l m^2/u m^2) atTop (𝓝 ((1:ℝ)^2/(1:ℝ)^2)) at h
+    simpa only [one_pow,div_self (one_ne_zero : (1:ℝ) ≠ 0)] using h
+  · have h := (hu.pow 2).div (hl.pow 2) (by norm_num : (1:ℝ)^2 ≠ 0)
+    change Tendsto (fun m => u m^2/l m^2) atTop (𝓝 ((1:ℝ)^2/(1:ℝ)^2)) at h
+    simpa only [one_pow,div_self (one_ne_zero : (1:ℝ) ≠ 0)] using h
 
 theorem actualWhitenedMassSchedule {d D : Type*} [Fintype d] [DecidableEq d]
     [Fintype D] [DecidableEq D] [Nonempty D]
-    (A : d → Mat D D) (k : ℕ) (hk : 0<k)
+    (A : d → Mat D D) (k : ℕ) (hk : 0 < k)
     (hA : Function.Injective (LTI.PerronMinorization.block (LTI.Transfer.wordTensor A k)).mulVecLin)
-    (ε : ℕ → ℝ) (he : ∀ m, 0<ε m) :
+    (ε : ℕ → ℝ) (he : ∀ m, 0 < ε m) :
     ∃ (mu : ℝ) (TL TR SL SR : Mat D D) (M : ℕ → ℕ)
       (eta : LTI.PhysicalSewing.End D → ℂ) (c : ℝ),
-      0<mu ∧ TL*SL=1 ∧ SL*TL=1 ∧ TR*SR=1 ∧ SR*TR=1 ∧
-      0<c ∧ squaredMass eta=1 ∧
+      0 < mu ∧ TL*SL=1 ∧ SL*TL=1 ∧ TR*SR=1 ∧ SR*TR=1 ∧
+      0 < c ∧ squaredMass eta=1 ∧
       Matrix.mulVec (LTI.MPS.tensorBlock (LTI.Transfer.endpointProduct TL TR) (LTI.Transfer.endpointProduct TL TR)) eta =
         (fun z => (c : ℂ)*LTI.MPS.outerBufferVector z) ∧
       (∀ m, k+m ≤ M m) ∧

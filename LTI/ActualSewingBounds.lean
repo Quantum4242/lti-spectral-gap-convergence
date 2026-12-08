@@ -51,13 +51,14 @@ theorem cycleLiftPositive (H : Mat (Window P Q U) (Window P Q U)) (hH : H.PosSem
     ext x y
     unfold cycleLift LTI.Chain.liftAlong
     simp only [Matrix.of_apply]
-    change (if (LTI.SewnBoundary.cycleOrder x).2=(LTI.SewnBoundary.cycleOrder y).2 then
-      H (LTI.SewnBoundary.cycleOrder x).1 (LTI.SewnBoundary.cycleOrder y).1 else 0) = _
+    have hx₁ : (e.symm x).1 = (LTI.SewnBoundary.cycleOrder x).2 := rfl
+    have hy₁ : (e.symm y).1 = (LTI.SewnBoundary.cycleOrder y).2 := rfl
+    have hx₂ : (e.symm x).2 = (LTI.SewnBoundary.cycleOrder x).1 := rfl
+    have hy₂ : (e.symm y).2 = (LTI.SewnBoundary.cycleOrder y).1 := rfl
+    rw [hx₁,hy₁,hx₂,hy₂]
     by_cases h : (LTI.SewnBoundary.cycleOrder x).2=(LTI.SewnBoundary.cycleOrder y).2
-    · simp only [e, Equiv.symm_trans, Equiv.symm_symm, Equiv.trans_apply,
-        Equiv.prodComm_symm, Equiv.prodComm_apply, Prod.swap, if_pos h]
-    · simp only [e, Equiv.symm_trans, Equiv.symm_symm, Equiv.trans_apply,
-        Equiv.prodComm_symm, Equiv.prodComm_apply, Prod.swap, if_neg h]
+    · simp only [if_pos h]
+    · simp only [if_neg h]
   rw [he]
   exact LTI.ParentWindowGap.liftPositive _ _ hH
 
@@ -157,8 +158,12 @@ theorem actualBufferedBounds (T : Tensor P D) (B : Tensor Q D) (A : Tensor U D)
     LTI.WindowSupport.actualBoundaryOnSupport T B A H hzH TL TR SL SR hL hR hSL hSR
       G p hGW hpW eta c hreset (V.mulVec beta) J Pg hPg j
   have hzV : C*V=0 := by dsimp [V]; rw [← Matrix.mul_assoc,hzC,Matrix.zero_mul]
-  have hbuf (j : Pair D ⊕ Unit) : (bufferLift (X := P × P) (V := U × (I × U)) C)*exterior (K j)=0 :=
-    bufferAnnihilatesBranch (V := U × (I × U)) W V G p eta beta C hzV j
+  have hbuf (j : Pair D ⊕ Unit) : (bufferLift (X := P × P) (V := U × (I × U)) C * exterior (K j) :
+      Mat (Output P Q U I) (Input P U I)) = 0 := by
+    change (bufferLift (X := P × P) (V := U × (I × U)) C *
+      exterior (kraus (outputBlock W V) G p eta (V.mulVec beta) j) :
+      Mat (Output P Q U I) (Input P U I)) = 0
+    exact bufferAnnihilatesBranch (V := U × (I × U)) W V G p eta beta C hzV j
   exact LTI.SewingEnergyAssembly.bufferedEnergyBounds (fun j => exterior (K j)) rho Pg
     (interior (P × P) F) (interior ((P × P) × Q) F) (cycleLift H) (bufferLift C)
     a b M e hrho hP hPP (interiorPositive F hF) (cycleLiftPositive H hH)
