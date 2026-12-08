@@ -198,9 +198,9 @@ theorem sewnWindowIdentity [DecidableEq D] (L R B A C : Matrix D D ℂ)
       Finset.sum_mul, Finset.mul_sum]
     apply Finset.sum_congr rfl
     intro x _
+    rw [Finset.sum_comm]
     apply Finset.sum_congr rfl
     intro y _
-    rw [Finset.sum_comm]
     apply Finset.sum_congr rfl
     intro z _
     apply Finset.sum_congr rfl
