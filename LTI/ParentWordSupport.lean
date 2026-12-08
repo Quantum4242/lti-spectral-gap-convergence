@@ -28,6 +28,7 @@ def tripleWordEquiv (m : ℕ) : d × Word d m × d ≃ Word d (m+2) where
     simp
   right_inv := by
     intro x
+    change Fin.cons (x 0) (Fin.snoc (Fin.init (Fin.tail x)) (Fin.tail x (Fin.last m))) = x
     rw [Fin.snoc_init_self, Fin.cons_self_tail]
 
 theorem tripleWordTensor (A : Tensor d D) (m : ℕ) (a : d) (s : Word d m) (b : d) :
@@ -52,13 +53,13 @@ theorem wordSupportIntersection [DecidableEq d] (A : Tensor d D) (m : ℕ)
       refine ⟨c, ?_⟩
       intro a s b
       change f (Fin.cons a (Fin.snoc s b)) = _
-      rw [hc a (Fin.snoc s b), LTI.BondContext.wordTensorSnoc]
+      simpa only [LTI.BondContext.wordTensorSnoc] using hc a (Fin.snoc s b)
     · rintro ⟨c,hc⟩ a
       refine ⟨c a, ?_⟩
       intro x
       obtain ⟨⟨b,s⟩,rfl⟩ := (Fin.snocEquiv (fun _ : Fin (m+1) => d)).surjective x
       change f (Fin.cons a (Fin.snoc s b)) = _
-      rw [LTI.BondContext.wordTensorSnoc]
+      simp only [Fin.snocEquiv_apply, LTI.BondContext.wordTensorSnoc]
       exact hc a s b
   have hL : (∀ b : d, WordSupport A (m+1) (fun x => f (Fin.snoc x b))) ↔
       LeftSupport A (wordTensor A m) F := by
@@ -68,12 +69,14 @@ theorem wordSupportIntersection [DecidableEq d] (A : Tensor d D) (m : ℕ)
       refine ⟨c, ?_⟩
       intro a s b
       change f (Fin.cons a (Fin.snoc s b)) = _
-      rw [Fin.cons_snoc_eq_snoc_cons, hc b (Fin.cons a s), LTI.Transfer.wordTensorCons]
+      rw [Fin.cons_snoc_eq_snoc_cons]
+      simpa only [LTI.Transfer.wordTensorCons] using hc b (Fin.cons a s)
     · rintro ⟨c,hc⟩ b
       refine ⟨c b, ?_⟩
       intro x
       obtain ⟨⟨a,s⟩,rfl⟩ := (Fin.consEquiv (fun _ : Fin (m+1) => d)).surjective x
       change f (Fin.snoc (Fin.cons a s) b) = _
+      simp only [Fin.consEquiv_apply]
       rw [← Fin.cons_snoc_eq_snoc_cons, LTI.Transfer.wordTensorCons]
       exact hc a s b
   have hT : TripleSupport A (wordTensor A m) A F ↔ WordSupport A (m+2) f := by
@@ -83,6 +86,8 @@ theorem wordSupportIntersection [DecidableEq d] (A : Tensor d D) (m : ℕ)
       intro x
       obtain ⟨⟨a,s,b⟩,rfl⟩ := (tripleWordEquiv (d := d) m).surjective x
       change f (Fin.cons a (Fin.snoc s b)) = _
+      change f (Fin.cons a (Fin.snoc s b)) =
+        ∑ ab : Pair D, wordTensor A (m+2) (Fin.cons a (Fin.snoc s b)) ab.1 ab.2 * c ab
       rw [tripleWordTensor]
       exact hc a s b
     · rintro ⟨c,hc⟩

@@ -99,10 +99,10 @@ theorem groundPolarizationBound (P A : Mat I) (ε : ℝ)
       _ = ‖a-b-Complex.I*c+Complex.I*e‖ := by rw [hp]
       _ ≤ ‖a-b-Complex.I*c‖+‖Complex.I*e‖ := norm_add_le _ _
       _ ≤ (‖a-b‖+‖Complex.I*c‖)+‖Complex.I*e‖ :=
-        add_le_add_right (norm_sub_le _ _) _
+        by linarith only [norm_sub_le (a-b) (Complex.I*c)]
       _ ≤ _ := by
         simp only [norm_mul,Complex.norm_I,one_mul]
-        exact add_le_add_right (add_le_add_right (norm_sub_le _ _) _) _
+        linarith only [norm_sub_le a b]
   have hd : ‖a‖+‖b‖+‖c‖+‖e‖ ≤ ε*squaredMass (x+y)+ε*squaredMass (x-y)+
       ε*squaredMass (x+Complex.I • y)+ε*squaredMass (x-Complex.I • y) :=
     add_le_add (add_le_add (add_le_add (hdiag _ hxy) (hdiag _ hxy')) (hdiag _ hxi)) (hdiag _ hxi')
@@ -177,8 +177,9 @@ theorem centeredExcitation (P A : Mat I) (ψ : I → ℂ) (c : ℂ)
     (hψ : P.mulVec ψ=ψ) :
     (1-P).mulVec ((A-c • (1 : Mat I)).mulVec ψ) = (1-P).mulVec (A.mulVec ψ) := by
   have hz : (1-P).mulVec ψ=0 := by rw [Matrix.sub_mulVec,Matrix.one_mulVec,hψ,sub_self]
-  rw [Matrix.sub_mulVec,Matrix.smul_mulVec,Matrix.one_mulVec,
-    Matrix.mulVec_sub,Matrix.mulVec_smul,hz,smul_zero,sub_zero]
+  have hc : (A-c • (1 : Mat I)).mulVec ψ = A.mulVec ψ-c • ψ := by
+    rw [Matrix.sub_mulVec,Matrix.smul_mulVec,Matrix.one_mulVec]
+  rw [hc,Matrix.mulVec_sub,Matrix.mulVec_smul,hz,smul_zero,sub_zero]
 
 theorem projectedVarianceLimit (mass lost : ℕ → ℝ) (v : ℝ)
     (hm : Tendsto mass atTop (𝓝 v))

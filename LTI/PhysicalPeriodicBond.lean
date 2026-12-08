@@ -8,12 +8,14 @@ open scoped BigOperators ComplexOrder MatrixOrder Matrix.Norms.L2Operator
 namespace LTI.PhysicalPeriodicBond
 open LTI.MPS (tensorBlock)
 variable {d A B G : Type*} [Fintype d] [DecidableEq d]
-  [Fintype A] [Fintype B] [Fintype G]
+  [Fintype A] [Fintype B] [Fintype G] [DecidableEq A] [DecidableEq B] [DecidableEq G]
 abbrev Config (S d : Type*) := S → d
 abbrev Mat (S : Type*) := Matrix S S ℂ
 set_option maxHeartbeats 1000000
 
-def Outside (e : A ↪ G) := {i : G // i ∉ Set.range e}
+abbrev Outside (e : A ↪ G) := {i : G // i ∉ Set.range e}
+
+noncomputable instance outsideFintype (e : A ↪ G) : Fintype (Outside e) := Fintype.ofFinite _
 
 noncomputable def splitSites (e : A ↪ G) : Config G d ≃ Config (Outside e) d × Config A d := by
   classical
@@ -32,6 +34,7 @@ noncomputable def splitSites (e : A ↪ G) : Config G d ≃ Config (Outside e) d
       apply Prod.ext
       · funext i
         simp only [dif_neg i.property]
+        rfl
       · funext a
         have hi : e a ∈ Set.range e := ⟨a,rfl⟩
         simp only [dif_pos hi]
@@ -53,8 +56,10 @@ theorem outsideIff (e : A ↪ G) (x y : Config G d) :
     exact h i.val i.property
 
 theorem localEntry (e : A ↪ G) (H : Mat (Config A d)) (x y : Config G d) :
-    localEmbed e H x y = (by classical exact
-      if ∀ i : G, i ∉ Set.range e → x i=y i then H (fun a => x (e a)) (fun a => y (e a)) else 0) := by
+    localEmbed e H x y = (by
+      classical
+      exact if ∀ i : G, i ∉ Set.range e → x i=y i then
+        H (fun a => x (e a)) (fun a => y (e a)) else 0) := by
   classical
   unfold localEmbed
   by_cases h : ∀ i : G, i ∉ Set.range e → x i=y i <;> simp [h]
@@ -63,6 +68,7 @@ theorem tensorAdjoint {X Y : Type*} [Fintype X] [Fintype Y] (H : Mat X) (K : Mat
     (tensorBlock H K).conjTranspose=tensorBlock H.conjTranspose K.conjTranspose := by
   ext p q
   simp only [tensorBlock,Matrix.of_apply,Matrix.conjTranspose_apply,star_mul]
+  exact mul_comm _ _
 
 theorem tensorPositive {X Y : Type*} [Fintype X] [Fintype Y] [DecidableEq X] [DecidableEq Y]
     (H : Mat X) (K : Mat Y) (hH : H.PosSemidef) (hK : K.PosSemidef) :
@@ -259,7 +265,7 @@ theorem disjointPositive (e : A ↪ G) (f : B ↪ G) (hd : ∀ a b, e a ≠ f b)
     (splitDisjoint e f hd)
 
 section Cyclic
-variable [DecidableEq G] [AddCommGroup G]
+variable [AddCommGroup G]
 
 def bondSites (i t : G) (ht : t ≠ 0) : Bool ↪ G where
   toFun b := if b then i+t else i

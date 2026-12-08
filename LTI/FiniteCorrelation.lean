@@ -123,7 +123,7 @@ theorem interiorSecondMoment (rho : Mat (I := I)) (H : ℕ → Mat (I := I))
     (n c : ℕ) (hn : 1 ≤ n) (hc : n ≤ c) (e0 : ℝ) (e : ℕ → ℝ)
     (hdiag : ∀ i<n+1, energy rho (H i*H i)=e0)
     (hoff : ∀ i j, i<j → j<n+1 → pairValue rho (H i) (H j)=e (j-i))
-    (hfirst : -2≤e 1) (hrest : ∀ s, 2≤s → s≤c → 0≤e s) :
+    (hfirst : -2 ≤ e 1) (hrest : ∀ s : ℕ, 2 ≤ s → s ≤ c → 0 ≤ e s) :
     energy rho ((∑ i ∈ Finset.range (n+1), H i)*(∑ i ∈ Finset.range (n+1), H i)) ≤
       ((n+1 : ℕ) : ℝ)*(e0+∑ s ∈ Finset.range c, e (s+1))+2 := by
   rw [squareTriangleCount rho H (n+1) e0 e hdiag hoff,triangleWeights]
