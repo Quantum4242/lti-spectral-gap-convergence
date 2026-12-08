@@ -58,13 +58,19 @@ theorem densitiesCompact : IsCompact (densities D) := by
   have hc : IsCompact S := isCompact_univ_pi (fun _ =>
     isCompact_univ_pi (fun _ => isCompact_closedBall _ _))
   have hclosed : IsClosed (densities D) := by
-    exact Matrix.isClosed_setOfPred_posSemidef.inter
+    exact Matrix.posSemidef_is_closed.inter
       (isClosed_eq traceContinuous continuous_const)
   refine hc.of_isClosed_subset hclosed ?_
   intro X hX
   change X.PosSemidef ∧ Matrix.trace X = 1 at hX
-  simpa [S, Set.mem_pi, Metric.mem_closedBall, dist_zero_right] using
-    (fun x y => densityEntry X hX.1 hX.2 x y)
+  change X ∈ Set.pi Set.univ (fun _ : D =>
+    Set.pi Set.univ (fun _ : D => Metric.closedBall (0 : ℂ) 1))
+  rw [Set.mem_pi]
+  intro x _
+  rw [Set.mem_pi]
+  intro y _
+  rw [Metric.mem_closedBall, dist_zero_right]
+  exact densityEntry X hX.1 hX.2 x y
 theorem subeigenTraceBound (T : Mat D →ₗ[ℂ] Mat D) (X : Mat D) (μ : ℝ)
     (htr : Matrix.trace X = 1)
     (hsub : (T X - (μ : ℂ) • X).PosSemidef) :
@@ -75,13 +81,13 @@ theorem subeigenTraceBound (T : Mat D →ₗ[ℂ] Mat D) (X : Mat D) (μ : ℝ)
   linarith
 /-- Compact attainment, using a feasible positive seed. -/
 theorem maximalSubeigenAttained (T : Mat D →ₗ[ℂ] Mat D)
-    (X0 : Mat D) (λ0 : ℝ) (h0 : 0 < λ0)
+    (X0 : Mat D) (lam0 : ℝ) (h0 : 0 < lam0)
     (hX0 : X0.PosSemidef) (htr0 : Matrix.trace X0 = 1)
-    (hs0 : (T X0 - (λ0 : ℂ) • X0).PosSemidef) :
-    ∃ R : Mat D, ∃ λ : ℝ, 0 < λ ∧ R.PosSemidef ∧ Matrix.trace R = 1 ∧
-      (T R - (λ : ℂ) • R).PosSemidef ∧
+    (hs0 : (T X0 - (lam0 : ℂ) • X0).PosSemidef) :
+    ∃ R : Mat D, ∃ lam : ℝ, 0 < lam ∧ R.PosSemidef ∧ Matrix.trace R = 1 ∧
+      (T R - (lam : ℂ) • R).PosSemidef ∧
       (∀ X : Mat D, ∀ μ : ℝ, X.PosSemidef → Matrix.trace X = 1 →
-        (T X - (μ : ℂ) • X).PosSemidef → μ ≤ λ) := by
+        (T X - (μ : ℂ) • X).PosSemidef → μ ≤ lam) := by
   let S := densities D
   have hcS : IsCompact S := densitiesCompact
   have hmem0 : X0 ∈ S := ⟨hX0, htr0⟩
@@ -91,27 +97,27 @@ theorem maximalSubeigenAttained (T : Mat D →ₗ[ℂ] Mat D)
   obtain ⟨B, hB, hmaxB⟩ := hcS.exists_isMaxOn ⟨X0, hmem0⟩ hf.continuousOn
   let M := f B
   have hcap (X : Mat D) (hX : X ∈ S) : f X ≤ M := hmaxB hX
-  let C : Set (Mat D × ℝ) := {p | p.1 ∈ S ∧ λ0 ≤ p.2 ∧
+  let C : Set (Mat D × ℝ) := {p | p.1 ∈ S ∧ lam0 ≤ p.2 ∧
     (T p.1 - (p.2 : ℂ) • p.1).PosSemidef}
-  have hC0 : (X0, λ0) ∈ C := ⟨hmem0, le_rfl, hs0⟩
+  have hC0 : (X0, lam0) ∈ C := ⟨hmem0, le_rfl, hs0⟩
   have hCclosed : IsClosed C := by
     have hg : Continuous (fun p : Mat D × ℝ => T p.1 - (p.2 : ℂ) • p.1) :=
       (hT.comp continuous_fst).sub
         ((Complex.continuous_ofReal.comp continuous_snd).smul continuous_fst)
     exact (hcS.isClosed.preimage continuous_fst).inter
       ((isClosed_le continuous_const continuous_snd).inter
-        (Matrix.isClosed_setOfPred_posSemidef.preimage hg))
+        (Matrix.posSemidef_is_closed.preimage hg))
   have hcC : IsCompact C := by
-    refine (hcS.prod isCompact_Icc).of_isClosed_subset hCclosed ?_
+    refine (hcS.prod (isCompact_Icc : IsCompact (Set.Icc lam0 M))).of_isClosed_subset hCclosed ?_
     intro p hp
-    change p.1 ∈ S ∧ λ0 ≤ p.2 ∧ (T p.1 - (p.2 : ℂ) • p.1).PosSemidef at hp
+    change p.1 ∈ S ∧ lam0 ≤ p.2 ∧ (T p.1 - (p.2 : ℂ) • p.1).PosSemidef at hp
     have htr : Matrix.trace p.1 = 1 := hp.1.2
     exact ⟨hp.1, hp.2.1, (subeigenTraceBound T p.1 p.2 htr hp.2.2).trans (hcap p.1 hp.1)⟩
-  obtain ⟨p, hp, hmax⟩ := hcC.exists_isMaxOn ⟨(X0, λ0), hC0⟩ continuous_snd.continuousOn
-  change p.1 ∈ S ∧ λ0 ≤ p.2 ∧ (T p.1 - (p.2 : ℂ) • p.1).PosSemidef at hp
+  obtain ⟨p, hp, hmax⟩ := hcC.exists_isMaxOn ⟨(X0, lam0), hC0⟩ continuous_snd.continuousOn
+  change p.1 ∈ S ∧ lam0 ≤ p.2 ∧ (T p.1 - (p.2 : ℂ) • p.1).PosSemidef at hp
   refine ⟨p.1, p.2, h0.trans_le hp.2.1, hp.1.1, hp.1.2, hp.2.2, ?_⟩
   intro X μ hX ht hs
-  by_cases hμ : λ0 ≤ μ
+  by_cases hμ : lam0 ≤ μ
   · exact hmax (show (X,μ) ∈ C from ⟨⟨hX,ht⟩,hμ,hs⟩)
   · exact (le_of_lt (lt_of_not_ge hμ)).trans hp.2.1
 end LTI.PerronCompact

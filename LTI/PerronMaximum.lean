@@ -5,11 +5,11 @@ variable {D : Type*} [Fintype D] [DecidableEq D]
 abbrev Mat (D : Type*) := Matrix D D ℂ
 /-- Strict positivity excludes nonzero slack at the maximum. -/
 theorem maximalSubeigenvector
-    (T : Mat D →ₗ[ℂ] Mat D) (R : Mat D) (λ δ : ℝ)
+    (T : Mat D →ₗ[ℂ] Mat D) (R : Mat D) (lam δ : ℝ)
     (hδ : 0 < δ) (hR : R.PosSemidef) (htr : Matrix.trace R = 1)
-    (hsub : (T R - (λ : ℂ) • R).PosSemidef)
+    (hsub : (T R - (lam : ℂ) • R).PosSemidef)
     (hmax : ∀ (X : Mat D) (μ : ℝ), X.PosSemidef → Matrix.trace X = 1 →
-      (T X - (μ : ℂ) • X).PosSemidef → μ ≤ λ)
+      (T X - (μ : ℂ) • X).PosSemidef → μ ≤ lam)
     (hminor : ∀ X : Mat D, X.PosSemidef →
       (T X - ((δ * (Matrix.trace X).re : ℝ) : ℂ) • (1 : Mat D)).PosSemidef)
     (hpos : ∀ X : Mat D, X.PosSemidef → (T X).PosSemidef)
@@ -17,9 +17,9 @@ theorem maximalSubeigenvector
     (htraceReal : ∀ X : Mat D, X.PosSemidef → Matrix.trace X = ((Matrix.trace X).re : ℂ))
     (hcap : ∀ X : Mat D, X.PosSemidef →
       (((Matrix.trace X).re : ℂ) • (1 : Mat D) - X).PosSemidef)
-    (hTR : T R ≠ 0) : T R = (λ : ℂ) • R := by
+    (hTR : T R ≠ 0) : T R = (lam : ℂ) • R := by
   classical
-  let S : Mat D := T R - (λ : ℂ) • R
+  let S : Mat D := T R - (lam : ℂ) • R
   by_contra hne
   have hs : S ≠ 0 := sub_ne_zero.mpr hne
   have hpS : S.PosSemidef := hsub
@@ -43,9 +43,9 @@ theorem maximalSubeigenvector
       (e : ℂ) • ((t : ℂ) • (1 : Mat D) - X)).PosSemidef at h
     rw [smul_sub, smul_smul, hescale] at h
     convert h using 1 <;> abel
-  have hTx : T S = T X - (λ : ℂ) • X := by
+  have hTx : T S = T X - (lam : ℂ) • X := by
     simp [S, X, map_sub, map_smul]
-  have hbetter : (T X - ((λ+e : ℝ) : ℂ) • X).PosSemidef := by
+  have hbetter : (T X - ((lam+e : ℝ) : ℂ) • X).PosSemidef := by
     rw [hTx] at hslack
     rw [Complex.ofReal_add, add_smul]
     convert hslack using 1 <;> abel
@@ -58,16 +58,18 @@ theorem maximalSubeigenvector
     change Matrix.trace (((t⁻¹ : ℝ) : ℂ) • X) = 1
     rw [Matrix.trace_smul, htraceReal X hpX]
     change ((t⁻¹ : ℝ) : ℂ) * (t : ℂ) = 1
-    simp [htC]
-  have hbetterY : (T Y - ((λ+e : ℝ) : ℂ) • Y).PosSemidef := by
+    rw [← Complex.ofReal_inv, inv_mul_cancel₀ htC]
+  have hbetterY : (T Y - ((lam+e : ℝ) : ℂ) • Y).PosSemidef := by
     have h := hbetter.smul htn
-    change (T (((t⁻¹ : ℝ) : ℂ) • X) - ((λ+e : ℝ) : ℂ) •
+    change (T (((t⁻¹ : ℝ) : ℂ) • X) - ((lam+e : ℝ) : ℂ) •
       (((t⁻¹ : ℝ) : ℂ) • X)).PosSemidef
     rw [map_smul]
-    convert h using 1
-    rw [smul_sub, smul_smul, smul_smul, smul_smul,
-      mul_comm ((λ+e : ℝ) : ℂ)]
-  have hcontra := hmax Y (λ+e) hpY htY hbetterY
+    change (((t⁻¹ : ℝ) : ℂ) •
+      (T X - ((lam+e : ℝ) : ℂ) • X)).PosSemidef at h
+    rw [smul_sub, smul_smul] at h
+    rw [smul_smul, mul_comm ((lam+e : ℝ) : ℂ) ((t⁻¹ : ℝ) : ℂ)]
+    exact h
+  have hcontra := hmax Y (lam+e) hpY htY hbetterY
   linarith
 end LTI.PerronMaximum
 #print axioms LTI.PerronMaximum.maximalSubeigenvector

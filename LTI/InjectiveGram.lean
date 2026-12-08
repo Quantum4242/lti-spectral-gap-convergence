@@ -28,17 +28,18 @@ theorem rowActionBound (G : Matrix X Y ℂ) (v : Y → ℂ) (i : X) :
     _ = _ := by rw [rowBound, Finset.sum_mul]
 theorem matrixMassUpper (G : Matrix X Y ℂ) (v : Y → ℂ) :
     mass (Matrix.mulVec G v) ≤ (∑ i : X, (rowBound G i)^2) * mass v := by
-  change (∑ i : X, ‖Matrix.mulVec G v i‖ ^ 2) ≤ _
   calc
-    (∑ i : X, ‖Matrix.mulVec G v i‖ ^ 2) ≤ ∑ i : X, (rowBound G i)^2 * (∑ j : Y, ‖v j‖ ^ 2) := by
+    mass (Matrix.mulVec G v) ≤ ∑ i : X, (rowBound G i)^2 * mass v := by
+      change (∑ i : X, ‖Matrix.mulVec G v i‖ ^ 2) ≤ _
       apply Finset.sum_le_sum
       intro i _
       have h := rowActionBound G v i
       have hs := mul_self_le_mul_self (norm_nonneg (Matrix.mulVec G v i)) h
       have hsq : ‖Matrix.mulVec G v i‖ ^ 2 ≤ (rowBound G i * Real.sqrt (mass v))^2 := by
         simpa only [pow_two] using hs
-      simpa only [mul_pow, Real.sq_sqrt (massNonneg v), mass] using hsq
-    _ = _ := by rw [Finset.sum_mul]; rfl
+      rw [mul_pow, Real.sq_sqrt (massNonneg v)] at hsq
+      exact hsq
+    _ = _ := by rw [Finset.sum_mul]
 /-- Every injective finite block has a strictly positive Gram mass bound. -/
 theorem injectiveMassLower (A : Matrix Y X ℂ)
     (hA : Function.Injective A.mulVecLin) :
@@ -56,10 +57,10 @@ theorem injectiveMassLower (A : Matrix Y X ℂ)
   refine ⟨C⁻¹, inv_pos.mpr hC, ?_⟩
   intro v
   have hback : Matrix.mulVec B (Matrix.mulVec A v) = v := by
-    rw [B, LinearMap.toMatrix'_mulVec]
+    change Matrix.mulVec (LinearMap.toMatrix' G) (Matrix.mulVec A v) = v
+    rw [LinearMap.toMatrix'_mulVec]
     change (G.comp A.mulVecLin) v = v
-    rw [hG]
-    rfl
+    rw [hG] <;> rfl
   have hb := matrixMassUpper B (Matrix.mulVec A v)
   rw [hback] at hb
   have h : mass v ≤ C * mass (Matrix.mulVec A v) := by
