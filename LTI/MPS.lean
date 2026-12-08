@@ -349,8 +349,9 @@ theorem squaredMassOrthogonal (v w : X → ℂ)
         2 * (star (v i) * w i).re := by
     simp [← Complex.normSq_eq_norm_sq, Complex.normSq_apply, Complex.mul_re,
       Complex.add_re, Complex.add_im] <;> ring
-  have hr := congrArg Complex.re h
-  simp only [Complex.sum_re, Complex.zero_re] at hr
+  have hr : (∑ i : X, (star (v i) * w i).re) = 0 := by
+    change (∑ i : X, Complex.reLm (star (v i) * w i)) = Complex.reLm 0
+    rw [← map_sum, h]
   simp only [squaredMass, Pi.add_apply, he, Finset.sum_add_distrib, ← Finset.mul_sum]
   rw [hr]
   ring
@@ -404,7 +405,9 @@ theorem physicalKrausMatrix (Wout : Matrix Y (V × J) ℂ)
     (G : Matrix (O × J) X ℂ) (P : Matrix X X ℂ)
     (η : V → ℂ) (j : O) (v : X → ℂ) :
     physicalKrausVector Wout G P η j v =
-      Matrix.mulVec (Wout * resetMatrix η j * G * P) v := by
+      Matrix.mulVec
+        (Wout * (resetMatrix η j * (G * P : Matrix (O × J) X ℂ) :
+          Matrix (V × J) X ℂ) : Matrix Y X ℂ) v := by
   unfold physicalKrausVector
   simp only [Matrix.mulVec_mulVec]
 
