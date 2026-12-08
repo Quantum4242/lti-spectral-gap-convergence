@@ -25,7 +25,8 @@ theorem embedOne {A G : Type*} [Fintype A] [Fintype G] [DecidableEq A] [Decidabl
   rw [localEntry]
   by_cases hxy : x=y
   · subst y
-    simp only [Matrix.one_apply,if_true,forall_const]
+    have ho : ∀ i : G, i ∉ Set.range e → x i=x i := fun _ _ => rfl
+    simp only [if_pos ho,Matrix.one_apply,if_true]
   · by_cases ho : ∀ i : G, i ∉ Set.range e → x i=y i
     · have hi : (fun a => x (e a)) ≠ (fun a => y (e a)) := by
         intro h
@@ -168,8 +169,6 @@ theorem cycleOne : cycleLift (I := I) (1 : Mat (Window P Q U))=1 := by
   ext x y
   unfold cycleLift
   simp only [Matrix.of_apply, Matrix.smul_apply, Matrix.sub_apply, smul_eq_mul]
-  change (if (cycleOrder x).2=(cycleOrder y).2 then
-    (1 : Mat (Window P Q U)) (cycleOrder x).1 (cycleOrder y).1 else 0) = (1 : Mat (Output P Q U I)) x y
   by_cases hxy : x=y
   · subst y
     simp only [if_true,Matrix.one_apply]
@@ -187,9 +186,6 @@ theorem cycleScale (c : ℂ) (H : Mat (Window P Q U)) :
   ext x y
   unfold cycleLift
   simp only [Matrix.of_apply, Matrix.smul_apply, Matrix.sub_apply, smul_eq_mul]
-  change (if (cycleOrder x).2=(cycleOrder y).2 then
-    (c • H) (cycleOrder x).1 (cycleOrder y).1 else 0)=
-      c*(if (cycleOrder x).2=(cycleOrder y).2 then H (cycleOrder x).1 (cycleOrder y).1 else 0)
   by_cases he : (cycleOrder x).2=(cycleOrder y).2
   · simp only [if_pos he,Matrix.smul_apply,smul_eq_mul]
   · simp only [if_neg he,mul_zero]
@@ -200,9 +196,6 @@ theorem cycleSub (H K : Mat (Window P Q U)) :
   ext x y
   unfold cycleLift
   simp only [Matrix.of_apply, Matrix.smul_apply, Matrix.sub_apply, smul_eq_mul]
-  change (if (cycleOrder x).2=(cycleOrder y).2 then (H-K) (cycleOrder x).1 (cycleOrder y).1 else 0)=
-    (if (cycleOrder x).2=(cycleOrder y).2 then H (cycleOrder x).1 (cycleOrder y).1 else 0)-
-    (if (cycleOrder x).2=(cycleOrder y).2 then K (cycleOrder x).1 (cycleOrder y).1 else 0)
   by_cases he : (cycleOrder x).2=(cycleOrder y).2
   · simp only [if_pos he,Matrix.sub_apply]
   · simp only [if_neg he,sub_zero]
@@ -213,13 +206,17 @@ theorem cycleOrderMono (H K : Mat (Window P Q U)) (h : H≤K) :
   exact LTI.ActualSewingBounds.cycleLiftPositive _ (Matrix.le_iff.mp h)
 end Lift
 
+set_option synthInstance.maxHeartbeats 2000000 in
+set_option maxHeartbeats 12000000 in
 theorem physicalSeamCap {J : Type*} [Fintype J] [DecidableEq J]
     (h : Mat (d × d)) (hp : h.PosSemidef) (hc : h≤1)
     (m r : ℕ) (hr : 1≤r) :
+    (by classical exact
     let H : Mat (Output (Word d m) (Word d r) (Word d 1) J) := cycleLift (I := J) (seamOperator h m r)
     let M := 2*(m:ℝ)+2
     H.PosSemidef ∧ H≤(M : ℂ) • (1 : Mat (Output (Word d m) (Word d r) (Word d 1) J)) ∧
-      H*H≤((M^2 : ℝ) : ℂ) • (1 : Mat (Output (Word d m) (Word d r) (Word d 1) J)) := by
+      H*H≤((M^2 : ℝ) : ℂ) • (1 : Mat (Output (Word d m) (Word d r) (Word d 1) J))) := by
+  classical
   dsimp only
   have hp' := LTI.ActualSewingBounds.cycleLiftPositive (I := J) _ (seamOperatorPositive h hp m r hr)
   have hc' := cycleOrderMono (I := J) _ _ (seamOperatorCap h hc m r hr)

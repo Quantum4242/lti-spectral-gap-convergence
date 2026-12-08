@@ -85,7 +85,7 @@ theorem limitDensityTrace (A : Tensor d D) (G : Matrix (Pair D) (Pair D) ℂ)
       atTop (𝓝 (1:ℂ)) := by
     apply h2.congr'
     exact Eventually.of_forall (fun r => by
-      change Matrix.trace ((transfer A)^(l+r)) = _
+      change Matrix.trace ((transfer A)^(l+r)) = Matrix.trace (marginal (wordTensor A l) (wordTensor A r))
       rw [LTI.PeriodicMarginal.marginalTrace,LTI.Transfer.transferWordPower,LTI.Transfer.transferWordPower,pow_add])
   exact tendsto_nhds_unique h1 h3
 
@@ -107,7 +107,7 @@ theorem limitDensityConsistent (A : Tensor d D) (G : Matrix (Pair D) (Pair D) �
       atTop (𝓝 (limitDensity A G (2*m+1))) := by
     apply h2.congr'
     exact Eventually.of_forall (fun r => by
-      change marginal (wordTensor A (2*m+1)) (wordTensor A (2+r)) = _
+      change marginal (wordTensor A (2*m+1)) (wordTensor A (2+r)) = centerTrace m (marginal (wordTensor A (2*(m+1)+1)) (wordTensor A r))
       rw [Nat.add_comm 2 r,finiteCenterConsistency])
   exact tendsto_nhds_unique h1 h3
 

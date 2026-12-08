@@ -29,8 +29,8 @@ theorem chartLast (x : Config (ZMod (n+1)) d) (i : ZMod (n+1)) :
   change x ((i+1)+(n : ZMod (n+1))) = x (i+0)
   have h : (1 : ZMod (n+1))+(n : ZMod (n+1))=0 := by
     have hc : ((n+1 : ℕ) : ZMod (n+1))=0 := ZMod.natCast_self (n+1)
-    rw [Nat.cast_add,Nat.cast_one,add_comm] at hc
-    exact hc
+    rw [Nat.cast_add,Nat.cast_one] at hc
+    exact (add_comm _ _).trans hc
   rw [add_assoc,h]
 
 theorem chartRotate (x : Config (ZMod (n+1)) d) (i : ZMod (n+1)) :

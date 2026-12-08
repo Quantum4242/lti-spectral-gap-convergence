@@ -28,8 +28,10 @@ theorem reducePSD (e : X × Y ≃ Z) (rho : Mat Z) (hp : rho.PosSemidef) :
 theorem reduceTrace (e : X × Y ≃ Z) (rho : Mat Z) :
     Matrix.trace (reduceAlong e rho)=Matrix.trace rho := by
   change (∑ y : Y, ∑ x : X, rho (e (x,y)) (e (x,y)))=∑ z : Z, rho z z
-  rw [Finset.sum_comm,← Fintype.sum_prod_type]
-  exact e.sum_comp (fun z => rho z z)
+  calc
+    _ = ∑ x : X, ∑ y : Y, rho (e (x,y)) (e (x,y)) := Finset.sum_comm
+    _ = ∑ xy : X × Y, rho (e xy) (e xy) := (Fintype.sum_prod_type (fun xy : X × Y => rho (e xy) (e xy))).symm
+    _ = _ := e.sum_comp (fun z => rho z z)
 
 theorem pureTrace (v : Z → ℂ) :
     Matrix.trace (Matrix.vecMulVec v (star v))=(squaredMass v : ℂ) := by
@@ -49,6 +51,7 @@ theorem purePair (v : Z → ℂ) (H : Mat Z) :
   intro z _
   apply Finset.sum_congr rfl
   intro y _
+  change (v z * star (v y))*H y z = H y z*star (v y)*v z
   ring
 end General
 
@@ -120,16 +123,16 @@ theorem uniformRingGroundReal (h : Mat (d × d)) (hp : h.PosSemidef)
     (omega : LTI.Chain.CenteredFamily d)
     (hu : ∀ F : LTI.Chain.CenteredFamily d, LTI.Chain.InfiniteFF h F → F=omega)
     (m : ℕ) (A : Op d (2*m+1)) (ε : ℝ) (he : 0 < ε) :
-    ∃ K : ℕ, m≤K ∧ ∀ (N : ℕ) [NeZero N], 2*K+1≤N →
+    ∃ K : ℕ, m≤K ∧ ∀ (N : ℕ) [NeZero N], 2*K+1≤N → (hl : 2*m+1≤N) →
       ∀ (ht : (1 : ZMod N) ≠ 0) (i : ZMod N) (v : Config (ZMod N) d → ℂ),
         squaredMass v=1 →
         (LTI.PeriodicCertificate.total (LTI.PhysicalPeriodicBond.periodicBond h 1 ht)).mulVec v=0 →
-        |(sesq (localEmbed (window N (2*m+1) (by omega) i) A) v v).re-expectation (omega m) A| < ε := by
+        |(sesq (localEmbed (window N (2*m+1) hl i) A) v v).re-expectation (omega m) A| < ε := by
   obtain ⟨K0,hK0⟩ := LTI.PeriodicGroundLimit.uniformGroundExpectation h omega hu m A ε he
   let K := max m K0
   have hm : m≤K := le_max_left _ _
   refine ⟨K,hm,?_⟩
-  intro N _ hN ht i v hv hz
+  intro N _ hN hl ht i v hv hz
   let j : ZMod N := i-((K-m : ℕ) : ZMod N)
   let rho := Matrix.vecMulVec v (star v)
   let R := localDensity (window N (2*K+1) hN j) rho
