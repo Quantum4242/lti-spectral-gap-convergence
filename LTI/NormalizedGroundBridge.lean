@@ -101,7 +101,12 @@ theorem normalizedJointLimits (A : Tensor d D) (k : ℕ) (hk : 0 < k)
   refine ⟨mu,R,Q,TL,TR,SL,SR,hmu,hLS,hSL,hRS,hSR,?_,htrace,?_,?_⟩
   · exact hT
   · exact hG
-  · simpa only [scaledTensor,Matrix.conjTranspose_mul,Matrix.mul_assoc] using hW
+  · change Tendsto (fun n : ℕ =>
+      (block (wordTensor (fun w => ((Real.sqrt mu⁻¹ : ℝ) : ℂ) • A w) n) *
+        endpointProduct TL TR).conjTranspose *
+      (block (wordTensor (fun w => ((Real.sqrt mu⁻¹ : ℝ) : ℂ) • A w) n) *
+        endpointProduct TL TR)) atTop (𝓝 (1 : Mat (Pair D)))
+    simpa only [Matrix.conjTranspose_mul,Matrix.mul_assoc] using hW
 
 theorem normalizedGroundAndMass (A : Tensor d D) (k : ℕ) (hk : 0 < k)
     (hA : Function.Injective (block (wordTensor A k)).mulVecLin)

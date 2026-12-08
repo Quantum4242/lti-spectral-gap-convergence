@@ -47,7 +47,6 @@ theorem excitationSesq (A H : Mat X) (v : X → ℂ) :
   unfold sesq
   rw [Matrix.star_mulVec,← Matrix.dotProduct_mulVec,Matrix.mulVec_mulVec,
     Matrix.mulVec_mulVec]
-  simp only [Matrix.mul_assoc]
 theorem excitationMass (A : Mat X) (v : X → ℂ) :
     squaredMass (A.mulVec v)=(sesq (A.conjTranspose*A) v v).re := by
   have he := excitationSesq A (1 : Mat X) v
@@ -65,8 +64,11 @@ theorem normalizeGround (H : Mat X) (v : X → ℂ) (hv : v ≠ 0) (hz : H.mulVe
   have hs2 : s^2=squaredMass v := Real.sq_sqrt hm.le
   let u := ((s⁻¹ : ℝ) : ℂ) • v
   refine ⟨u,s,hs,?_,?_,?_⟩
-  · dsimp [u]
-    rw [smul_smul,← Complex.ofReal_mul,mul_inv_cancel₀ (ne_of_gt hs),Complex.ofReal_one,one_smul]
+  · have hsi : (s : ℂ) * ((s⁻¹ : ℝ) : ℂ) = 1 := by
+      rw [← Complex.ofReal_mul,mul_inv_cancel₀ (ne_of_gt hs),Complex.ofReal_one]
+    funext i
+    change v i = (s : ℂ) * (((s⁻¹ : ℝ) : ℂ) * v i)
+    rw [← mul_assoc,hsi,one_mul]
   · change squaredMass (((s⁻¹ : ℝ) : ℂ) • v)=1
     rw [LTI.PeriodicRayleigh.massScale,Complex.norm_real,Real.norm_eq_abs,abs_of_pos (inv_pos.mpr hs),← hs2]
     field_simp [ne_of_gt hs]
@@ -161,6 +163,7 @@ theorem actualExcitationEnergy (h : Mat (d × d)) (hp : h.PosSemidef) (ht : (1 :
     ((localEmbed (window N l (by omega) 1) A).mulVec v) ((localEmbed (window N l (by omega) 1) A).mulVec v)=_
   rw [← collarLift N l hl A,excitationSesq,localAdjoint,← LTI.PhysicalPeriodicBond.localMul,
     ← LTI.PhysicalPeriodicBond.localMul]
+  rfl
 theorem actualExcitationMass (l : ℕ) (hl : l≤N) (i : ZMod N) (A : Op d l)
     (v : Config (ZMod N) d → ℂ) :
     squaredMass ((localEmbed (window N l hl i) A).mulVec v)=
