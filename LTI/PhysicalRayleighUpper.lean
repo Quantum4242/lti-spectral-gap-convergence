@@ -15,17 +15,12 @@ set_option maxHeartbeats 4000000
 
 theorem localScale {S T : Type*} [Fintype S] [Fintype T] [DecidableEq S] [DecidableEq T]
     (e : S ↪ T) (c : ℂ) (A : Mat (Config S d)) :
-    localEmbed e (c • A)=c • localEmbed e A := by
-  classical
-  ext x y
-  rw [LTI.PhysicalPeriodicBond.localEntry,Matrix.smul_apply,LTI.PhysicalPeriodicBond.localEntry]
-  by_cases h : ∀ i : T, i ∉ Set.range e → x i=y i
-  · simp only [if_pos h,Matrix.smul_apply]
-  · simp only [if_neg h,smul_zero]
+    localEmbed e (c • A)=c • localEmbed e A :=
+  LTI.PeriodicSDPBridge.embedScale e c A
 
 theorem complexCenteredUniform (h : Mat (d × d)) (hp : h.PosSemidef)
     (ω : CenteredFamily d) (hu : ∀ F : CenteredFamily d, InfiniteFF h F → F=ω)
-    (m : ℕ) (A : Op d (2*m+1)) (hA : Matrix.trace (ω m*A)=0)
+    (m : ℕ) (A : Op d (2*m+1)) (hA : Matrix.trace ((ω m : Op d (2*m+1))*A)=0)
     (ε : ℝ) (he : 0 < ε) :
     ∃ K : ℕ, m≤K ∧ ∀ (N : ℕ) [NeZero N], 2*K+1≤N → (hl : 2*m+1≤N) →
       ∀ (ht : (1 : ZMod N)≠0) (i : ZMod N) (v : Config (ZMod N) d → ℂ),
@@ -40,9 +35,12 @@ theorem complexCenteredUniform (h : Mat (d × d)) (hp : h.PosSemidef)
   intro N _ hN hl ht i v hv hz
   have hr := h1 N (by dsimp [K] at hN; omega) hl ht i v hv hz
   have hi := h2 N (by dsimp [K] at hN; omega) hl ht i v hv hz
-  have hr0 : expectation (ω m) A=0 := by rw [LTI.Chain.expectationTrace,hA,Complex.zero_re]
+  have hr0 : expectation (ω m) A=0 := by
+    change (Matrix.trace ((ω m : Op d (2*m+1))*A)).re=0
+    rw [hA,Complex.zero_re]
   have hi0 : expectation (ω m) ((-Complex.I) • A)=0 := by
-    rw [LTI.Chain.expectationTrace,Matrix.mul_smul,Matrix.trace_smul,hA,smul_zero,Complex.zero_re]
+    change (Matrix.trace ((ω m : Op d (2*m+1))*((-Complex.I) • A))).re=0
+    rw [Matrix.mul_smul,Matrix.trace_smul,hA,smul_zero,Complex.zero_re]
   rw [hr0,sub_zero] at hr
   rw [hi0,sub_zero,localScale,LTI.PhysicalRayleighBridge.scaleObservable] at hi
   have him (z : ℂ) : ((-Complex.I)*z).re=z.im := by simp [Complex.mul_re]
@@ -51,7 +49,7 @@ theorem complexCenteredUniform (h : Mat (d × d)) (hp : h.PosSemidef)
 
 theorem centeredDiagonalAll (h : Mat (d × d)) (hp : h.PosSemidef)
     (ω : CenteredFamily d) (hu : ∀ F : CenteredFamily d, InfiniteFF h F → F=ω)
-    (m : ℕ) (A : Op d (2*m+1)) (hA : Matrix.trace (ω m*A)=0)
+    (m : ℕ) (A : Op d (2*m+1)) (hA : Matrix.trace ((ω m : Op d (2*m+1))*A)=0)
     (ε : ℝ) (he : 0 < ε) :
     ∃ K : ℕ, m≤K ∧ ∀ (N : ℕ) [NeZero N], 2*K+1≤N → (hl : 2*m+1≤N) →
       ∀ (ht : (1 : ZMod N)≠0) (i : ZMod N) (v : Config (ZMod N) d → ℂ),
@@ -100,7 +98,7 @@ theorem uniformExcitationMoments (h : Mat (d × d)) (hp : h.PosSemidef)
 
 theorem finiteRayleighUpper (h : Mat (d × d)) (hp : h.PosSemidef)
     (ω : CenteredFamily d) (hu : ∀ F : CenteredFamily d, InfiniteFF h F → F=ω)
-    (m : ℕ) (A : Op d (2*m+1)) (hA : Matrix.trace (ω m*A)=0)
+    (m : ℕ) (A : Op d (2*m+1)) (hA : Matrix.trace ((ω m : Op d (2*m+1))*A)=0)
     (V E : ℝ) (hV : V=expectation (ω m) (A.conjTranspose*A))
     (hE : E=expectation (ω (m+1)) ((collarA (2*m+1) A).conjTranspose*collarH h (2*m+1)*collarA (2*m+1) A))
     (hv : 0<V) (he : 0≤E) (ε : ℝ) (hε : 0<ε) :
@@ -142,11 +140,12 @@ theorem finiteRayleighUpper (h : Mat (d × d)) (hp : h.PosSemidef)
   have hnum : (sesq H (B.mulVec ψ) (B.mulVec ψ)).re≤E+δ := by linarith [(abs_lt.mp henergy).2]
   have hh := (mul_le_mul_of_nonneg_left hden hΔ).trans (hr.trans hnum)
   have hbV : b*V=E+ε*V := by dsimp [b]; field_simp [ne_of_gt hv] <;> ring
-  have htarget : E+δ≤b*(V-3*δ) := by nlinarith only [hsmall,hbV,hd,hb]
+  have hdb : 0≤δ*b := mul_nonneg hd.le hb.le
+  have htarget : E+δ≤b*(V-3*δ) := by nlinarith only [hsmall,hbV,hd,hdb]
   exact le_of_mul_le_mul_right (hh.trans htarget) hv'
 
 abbrev LocalTest (ω : CenteredFamily d) :=
-  Σ m : ℕ, { A : Op d (2*m+1) // Matrix.trace (ω m*A)=0 }
+  Σ m : ℕ, { A : Op d (2*m+1) // Matrix.trace ((ω m : Op d (2*m+1))*A)=0 }
 
 noncomputable def testMass (ω : CenteredFamily d) (t : LocalTest ω) : ℝ :=
   expectation (ω t.1) (t.2.val.conjTranspose*t.2.val)

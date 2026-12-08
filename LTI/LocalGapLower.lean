@@ -28,13 +28,17 @@ theorem psdZeroPair {X : Type*} [Fintype X] [DecidableEq X]
     change Complex.reLm (∑ j : X, Matrix.trace
       (Matrix.vecMulVec (v j) (star (v j))*H))=0 at hz
     rw [map_sum] at hz
-    simpa only [Complex.reLm_apply,LTI.PeriodicGroundRestriction.purePair] using hz
+    change (∑ j : X, (Matrix.trace
+      (Matrix.vecMulVec (v j) (star (v j))*H)).re)=0 at hz
+    simpa only [LTI.PeriodicGroundRestriction.purePair] using hz
   have hn (j : X) : 0 ≤ (LTI.PeriodicRayleigh.sesq H (v j) (v j)).re :=
     (Complex.nonneg_iff.mp (hH.dotProduct_mulVec_nonneg (v j))).1
   have hcol (j : X) : H.mulVec (v j)=0 := by
     have hj : (LTI.PeriodicRayleigh.sesq H (v j) (v j)).re≤0 := by
       rw [← hsum]
-      exact Finset.single_le_sum (fun i _ => hn i) (Finset.mem_univ j)
+      exact Finset.single_le_sum
+        (f := fun i : X => (LTI.PeriodicRayleigh.sesq H (v i) (v i)).re)
+        (fun i _ => hn i) (Finset.mem_univ j)
     have hzero : dotProduct (star (v j)) (H.mulVec (v j))=0 := by
       apply Complex.ext
       · exact le_antisymm hj (hn j)
@@ -42,6 +46,7 @@ theorem psdZeroPair {X : Type*} [Fintype X] [DecidableEq X]
     exact (Matrix.PosSemidef.dotProduct_mulVec_zero_iff hH).mp hzero
   have hHR : H*R=0 := by
     ext i j
+    change (H.mulVec (v j)) i=0
     exact congrFun (hcol j) i
   have hh : H*rho=0 := by
     rw [hR,← Matrix.mul_assoc,hHR,Matrix.zero_mul]
@@ -60,11 +65,11 @@ theorem collarPositive (h : Matrix (d × d) (d × d) ℂ) (hp : h.PosSemidef)
 
 theorem collarGround (h : Matrix (d × d) (d × d) ℂ) (hp : h.PosSemidef)
     (ω : CenteredFamily d) (hω : InfiniteFF h ω) (m : ℕ) :
-    collarH h (2*m+1)*ω (m+1)=0 ∧ ω (m+1)*collarH h (2*m+1)=0 := by
+    collarH h (2*m+1)*(ω (m+1) : Op d (2*m+3))=0 ∧ (ω (m+1) : Op d (2*m+3))*collarH h (2*m+1)=0 := by
   have hr := (LTI.Chain.positiveIffPSD _).mp (hω.1.1 (m+1)).1
   have hb (j : ℕ) (hj : j ∈ Finset.range (2*m+1+1)) :
-      LTI.Chain.bond h (2*m+1+2) j*ω (m+1)=0 ∧
-      ω (m+1)*LTI.Chain.bond h (2*m+1+2) j=0 := by
+      LTI.Chain.bond h (2*m+1+2) j*(ω (m+1) : Op d (2*m+3))=0 ∧
+      (ω (m+1) : Op d (2*m+3))*LTI.Chain.bond h (2*m+1+2) j=0 := by
     have hj' : j+1<2*(m+1)+1 := by have := Finset.mem_range.mp hj; omega
     exact psdZeroPair _ _ hr
       (LTI.PhysicalLTIMoments.physicalBondPSD h hp _ j hj') (hω.2 (m+1) j hj')
@@ -77,20 +82,14 @@ theorem collarGround (h : Matrix (d × d) (d × d) ℂ) (hp : h.PosSemidef)
 
 theorem centeredTrace (ω : CenteredFamily d) (h : Matrix (d × d) (d × d) ℂ)
     (hω : InfiniteFF h ω) (m : ℕ) (A : Op d (2*m+1)) :
-    Matrix.trace (ω m*(A-Matrix.trace (ω m*A) • (1 : Op d (2*m+1))))=0 := by
+    Matrix.trace ((ω m : Op d (2*m+1))*(A-Matrix.trace ((ω m : Op d (2*m+1))*A) • (1 : Op d (2*m+1))))=0 := by
   rw [Matrix.mul_sub,Matrix.mul_smul,Matrix.mul_one,Matrix.trace_sub,Matrix.trace_smul,
     (hω.1.1 m).2,smul_eq_mul,mul_one,sub_self]
 
 theorem localSub {S T : Type*} [Fintype S] [Fintype T] [DecidableEq S] [DecidableEq T]
     (e : S ↪ T) (A B : Matrix (Config S d) (Config S d) ℂ) :
-    localEmbed e (A-B)=localEmbed e A-localEmbed e B := by
-  classical
-  ext x y
-  rw [LTI.PhysicalPeriodicBond.localEntry,Matrix.sub_apply,
-    LTI.PhysicalPeriodicBond.localEntry,LTI.PhysicalPeriodicBond.localEntry]
-  by_cases h : ∀ i : T, i ∉ Set.range e → x i=y i
-  · simp only [if_pos h,Matrix.sub_apply]
-  · simp only [if_neg h,sub_self]
+    localEmbed e (A-B)=localEmbed e A-localEmbed e B :=
+  LTI.PeriodicSDPBridge.embedSub e A B
 
 theorem collarCenter (m : ℕ) (A : Op d (2*m+1)) (c : ℂ) :
     collarA (2*m+1) (A-c • (1 : Op d (2*m+1))) =
@@ -114,10 +113,10 @@ theorem centeredTestLower (h : Matrix (d × d) (d × d) ℂ) (hp : h.PosSemidef)
 theorem localGapVariance (h : Matrix (d × d) (d × d) ℂ) (hp : h.PosSemidef)
     (ω : CenteredFamily d) (hω : InfiniteFF h ω) (m : ℕ) (A : Op d (2*m+1)) :
     localGap h ω * (expectation (ω m) (A.conjTranspose*A) -
-      ‖Matrix.trace (ω m*A)‖^2) ≤
+      ‖Matrix.trace ((ω m : Op d (2*m+1))*A)‖^2) ≤
       expectation (ω (m+1)) ((collarA (2*m+1) A).conjTranspose*
         collarH h (2*m+1)*collarA (2*m+1) A) := by
-  let c := Matrix.trace (ω m*A)
+  let c := Matrix.trace ((ω m : Op d (2*m+1))*A)
   let B := A-c • (1 : Op d (2*m+1))
   let t : LocalTest ω := ⟨m,⟨B,centeredTrace ω h hω m A⟩⟩
   have ht := centeredTestLower h hp ω hω t
