@@ -88,7 +88,7 @@ theorem consAnnihilation (A : Tensor d D) (h : Matrix (d × d) (d × d) ℂ)
     wordTensor A (n+1) (Fin.cons q.1 q.2) a b)=0
   simp only [Fintype.sum_prod_type, LTI.RelativeSelection.consBond h n j hj, LTI.Transfer.wordTensorCons]
   rw [Finset.sum_eq_single s]
-  · simp only [if_pos rfl]
+  · simp only [if_true]
     simpa only [Matrix.mul_one] using LTI.MPS.contextAnnihilation
       (bond h n j) (wordTensor A n) hz (A s) (1 : Matrix D D ℂ) x a b
   · intro t _ ht
@@ -107,7 +107,7 @@ theorem snocAnnihilation (A : Tensor d D) (h : Matrix (d × d) (d × d) ℂ)
     wordTensor A (n+1) (Fin.snoc q.2 q.1) a b)=0
   simp only [Fintype.sum_prod_type, LTI.RelativeSelection.snocBond h n j hj, wordTensorSnoc]
   rw [Finset.sum_eq_single s]
-  · simp only [if_pos rfl]
+  · simp only [if_true]
     simpa only [Matrix.one_mul] using LTI.MPS.contextAnnihilation
       (bond h n j) (wordTensor A n) hz (1 : Matrix D D ℂ) (A s) x a b
   · intro t _ ht

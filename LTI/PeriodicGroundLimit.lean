@@ -91,7 +91,7 @@ theorem variationalInfUpper {B : Type*} (Δ : ℕ → ℝ) (E V : B → ℝ)
   obtain ⟨x,hx,hsmall⟩ := hex
   obtain ⟨b,hv,rfl⟩ := hx
   filter_upwards [hR b hv (ε/2) (by positivity)] with n hn
-  change Δ n≤sInf S+ε
+  change Δ n ≤ (sInf S)+ε
   linarith
 end LTI.PeriodicGroundLimit
 
