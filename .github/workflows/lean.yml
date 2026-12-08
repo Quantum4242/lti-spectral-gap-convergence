@@ -33,7 +33,7 @@ jobs:
           set -euo pipefail
           status=0
           : > lean-audit.log
-          for f in LTI.lean LTI/MPS.lean LTI/Chain.lean LTI/Kraus.lean LTI/Transfer.lean LTI/PerronMinorization.lean; do
+          for f in LTI.lean LTI/MPS.lean LTI/Chain.lean LTI/Kraus.lean LTI/Transfer.lean LTI/PerronMinorization.lean LTI/InjectiveGram.lean LTI/PerronMaximum.lean LTI/PerronCompact.lean; do
             lake env lean "$f" 2>&1 | tee -a lean-audit.log || status=1
           done
           test "$status" -eq 0
@@ -46,7 +46,7 @@ jobs:
           expected = set()
           for file in [Path('LTI.lean'), *Path('LTI').glob('*.lean')]:
               expected.update(re.findall(r'^#print axioms (LTI\.\S+)', file.read_text(), re.M))
-          assert len(expected) == 107, expected
+          assert len(expected) == 120, expected
           assert len(reports) == len(expected) and {name for name, _ in reports} == expected, reports
           for name, report in reports:
               assert set(report.replace(',', ' ').split()) <= {'propext', 'Classical.choice', 'Quot.sound'}, (name, report)
