@@ -20,6 +20,7 @@ theorem outputReset (U : Matrix V V ℂ) (S : Matrix J J ℂ)
       (Matrix.mulVec U η v) * (∑ b : J, S k b * x j b) := by
   unfold outputTransform reset Matrix.mulVec dotProduct
   simp only [Finset.sum_mul, Finset.mul_sum]
+  rw [Finset.sum_comm (s := (Finset.univ : Finset J))]
   apply Finset.sum_congr rfl
   intro a _
   apply Finset.sum_congr rfl

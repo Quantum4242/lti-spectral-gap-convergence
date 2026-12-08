@@ -34,7 +34,7 @@ jobs:
           status=0
           : > lean-audit.log
           mkdir -p .lake/build/lib/lean/LTI
-          for f in LTI.lean LTI/MPS.lean LTI/Chain.lean LTI/Kraus.lean LTI/Transfer.lean LTI/PerronMinorization.lean LTI/InjectiveGram.lean LTI/PerronMaximum.lean LTI/PerronCompact.lean LTI/PerronExistence.lean LTI/PerronSeries.lean LTI/PerronSeriesBound.lean LTI/PerronWeighted.lean LTI/PerronExtension.lean LTI/PerronUnblock.lean LTI/PerronTransferBridge.lean LTI/PerronAssembly.lean LTI/PerronWhitening.lean LTI/Intertwine.lean LTI/BlockProjection.lean LTI/PerronMass.lean LTI/PhysicalSewing.lean LTI/GaugeReset.lean LTI/SewingWindow.lean; do
+          for f in LTI.lean LTI/MPS.lean LTI/Chain.lean LTI/Kraus.lean LTI/Transfer.lean LTI/PerronMinorization.lean LTI/InjectiveGram.lean LTI/PerronMaximum.lean LTI/PerronCompact.lean LTI/PerronExistence.lean LTI/PerronSeries.lean LTI/PerronSeriesBound.lean LTI/PerronWeighted.lean LTI/PerronExtension.lean LTI/PerronUnblock.lean LTI/PerronTransferBridge.lean LTI/PerronAssembly.lean LTI/PerronWhitening.lean LTI/Intertwine.lean LTI/BlockProjection.lean LTI/PerronMass.lean LTI/PhysicalSewing.lean LTI/GaugeReset.lean LTI/SewingWindow.lean LTI/BufferedExcitation.lean LTI/FiniteParentGap.lean; do
             lake env lean -o ".lake/build/lib/lean/${f%.lean}.olean" "$f" 2>&1 | tee -a lean-audit.log || status=1
           done
           test "$status" -eq 0
@@ -47,7 +47,7 @@ jobs:
           expected = set()
           for file in [Path('LTI.lean'), *Path('LTI').glob('*.lean')]:
               expected.update(re.findall(r'^#print axioms (LTI\.\S+)', file.read_text(), re.M))
-          assert len(expected) == 244, expected
+          assert len(expected) == 257, expected
           assert len(reports) == len(expected) and {name for name, _ in reports} == expected, reports
           for name, report in reports:
               assert set(report.replace(',', ' ').split()) <= {'propext', 'Classical.choice', 'Quot.sound'}, (name, report)

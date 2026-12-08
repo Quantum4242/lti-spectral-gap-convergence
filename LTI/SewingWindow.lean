@@ -89,7 +89,9 @@ theorem rawKrausWindow [DecidableEq D] [DecidableEq P]
     exact (rawWindowAction T A C a b u v lr.1 lr.2).symm
   rw [hx]
   change Matrix.mulVec (outputBlock (blockMatrix T) (blockMatrix B) *
-    (LTI.MPS.resetMatrix (fun z : End D => c * outerBufferVector z) j * (G*p)))
+    (LTI.MPS.resetMatrix (fun z : End D => c * outerBufferVector z) j *
+      (G*p : Mat (End D) (P × P)) : Mat (Out D) (P × P)) :
+        Mat ((P × P) × Q) (P × P))
     (Matrix.mulVec (inputBlock (blockMatrix T)) x) ((l,r),s) = _
   simp only [← Matrix.mulVec_mulVec]
   rw [recoverWindow (inputBlock (blockMatrix T)) G p hGW hpW x,
@@ -109,7 +111,8 @@ theorem complementKrausWindow [DecidableEq D] [DecidableEq P]
   have hz : ((1-p)*inputBlock (blockMatrix T) : Mat (P × P) (End D))=0 := by
     rw [Matrix.sub_mul,Matrix.one_mul,hpW,sub_self]
   rw [hx]
-  change Matrix.mulVec (LTI.PhysicalSewing.appendMatrix buf * (1-p))
+  change Matrix.mulVec (LTI.PhysicalSewing.appendMatrix buf * (1-p) :
+    Mat ((P × P) × Q) (P × P))
     (Matrix.mulVec (inputBlock (blockMatrix T)) (windowVirtual A C a b u v)) = 0
   have h0 : Matrix.mulVec (1-p) (Matrix.mulVec (inputBlock (blockMatrix T))
       (windowVirtual A C a b u v)) = 0 := by

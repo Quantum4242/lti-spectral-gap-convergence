@@ -131,6 +131,77 @@ theorem pullbackOne (K : J → Mat Y X) :
   unfold pullback
   simp only [Matrix.mul_one]
 
+/-- Boundary pullback is unchanged by compression to the complement
+when each branch kills the good input support. -/
+theorem boundaryCompression (K : J → Mat Y X) (P : Mat X X) (H : Mat Y Y)
+    (hP : P.IsHermitian) (hH : H.IsHermitian)
+    (hz : ∀ j, (H*K j : Mat Y X)*P = 0) :
+    pullback K H = (1-P) * pullback K H * (1-P) := by
+  have hx (j : J) : (H*K j : Mat Y X)*(1-P) = H*K j := by
+    rw [Matrix.mul_sub, Matrix.mul_one, hz j, sub_zero]
+  have hstar (j : J) : ((1-P)*(K j).conjTranspose : Mat X Y)*H = (K j).conjTranspose*H := by
+    have e := congrArg (fun C : Mat Y X => C.conjTranspose) (hx j)
+    simpa only [Matrix.conjTranspose_mul, Matrix.conjTranspose_sub,
+      Matrix.conjTranspose_one, hP.eq, hH.eq, Matrix.mul_assoc] using e
+  unfold pullback
+  rw [Matrix.mul_sum, Matrix.sum_mul]
+  apply Finset.sum_congr rfl
+  intro j _
+  calc
+    ((K j).conjTranspose * H : Mat X Y) * K j =
+        (((1-P)*(K j).conjTranspose : Mat X Y)*H : Mat X Y) * K j := by
+      rw [hstar j]
+    _ = ((1-P)*(K j).conjTranspose : Mat X Y) * (H*K j : Mat Y X) := by
+      simp only [Matrix.mul_assoc]
+    _ = ((1-P)*(K j).conjTranspose : Mat X Y) * ((H*K j : Mat Y X)*(1-P)) := by
+      rw [hx j]
+    _ = _ := by simp only [Matrix.mul_assoc]
+
+theorem boundaryEnergyUpper (K : J → Mat Y X) (ρ P : Mat X X) (H : Mat Y Y)
+    (hρ : ρ.PosSemidef) (hP : P.IsHermitian) (hid : P*P=P)
+    (hH : H.IsHermitian) (hz : ∀ j, (H*K j : Mat Y X)*P=0)
+    (c b : ℝ) (hc : 0 ≤ c)
+    (hHbound : H ≤ (c : ℂ) • (1 : Mat Y Y))
+    (hmass : pullback K 1 ≤ (b : ℂ) • (1 : Mat X X)) :
+    energy (channel K ρ) H ≤ (c*b) * energy ρ (1-P) := by
+  have hs : pullback K H ≤ (c : ℂ) • pullback K 1 := by
+    have h := pullbackMono K _ _ hHbound
+    unfold pullback at h ⊢
+    simpa only [Matrix.mul_smul, Matrix.smul_mul, Finset.smul_sum] using h
+  have hm : (c : ℂ) • pullback K 1 ≤ (c : ℂ) • ((b : ℂ) • (1 : Mat X X)) := by
+    rw [Matrix.le_iff] at hmass ⊢
+    rw [← smul_sub]
+    exact hmass.smul (Complex.nonneg_iff.mpr ⟨by simpa using hc, by simp⟩)
+  have h' := sandwichMono _ _ (hs.trans hm) (1-P)
+  have hX : (1-P).conjTranspose = 1-P := by simp [Matrix.conjTranspose_sub, hP.eq]
+  have hXX : (1-P)*(1-P)=1-P := by
+    calc
+      (1-P)*(1-P) = 1-P-P+P*P := by noncomm_ring
+      _ = _ := by rw [hid]; abel
+  rw [hX, ← boundaryCompression K P H hP hH hz] at h'
+  have h'' : pullback K H ≤ ((c*b : ℝ) : ℂ) • (1-P) := by
+    simpa only [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, smul_smul,
+      ← Complex.ofReal_mul, hXX] using h'
+  rw [channelEnergy, ← energyScale ρ (1-P) (c*b)]
+  exact energyMono ρ _ _ hρ h''
+
+theorem boundarySquareEnergyUpper (K : J → Mat Y X) (ρ P : Mat X X) (H : Mat Y Y)
+    (hρ : ρ.PosSemidef) (hP : P.IsHermitian) (hid : P*P=P)
+    (hH : H.IsHermitian) (hz : ∀ j, (H*K j : Mat Y X)*P=0)
+    (M b : ℝ)
+    (hHbound : H*H ≤ ((M^2 : ℝ) : ℂ) • (1 : Mat Y Y))
+    (hmass : pullback K 1 ≤ (b : ℂ) • (1 : Mat X X)) :
+    energy (channel K ρ) (H*H) ≤ (M^2*b) * energy ρ (1-P) := by
+  have hH2 : (H*H).IsHermitian := by
+    change (H*H).conjTranspose = H*H
+    simp only [Matrix.conjTranspose_mul, hH.eq]
+  have hz2 (j : J) : ((H*H)*K j : Mat Y X)*P=0 := by
+    calc
+      ((H*H)*K j : Mat Y X)*P = H * ((H*K j : Mat Y X)*P) := by simp only [Matrix.mul_assoc]
+      _ = 0 := by rw [hz j, Matrix.mul_zero]
+  exact boundaryEnergyUpper K ρ P (H*H) hρ hP hid hH2 hz2 (M^2) b
+    (sq_nonneg M) hHbound hmass
+
 end LTI.Kraus
 
 #print axioms LTI.Kraus.channelTrace
@@ -146,3 +217,7 @@ end LTI.Kraus
 #print axioms LTI.Kraus.interiorSquareUpper
 #print axioms LTI.Kraus.interiorSquareLower
 #print axioms LTI.Kraus.pullbackOne
+
+#print axioms LTI.Kraus.boundaryCompression
+#print axioms LTI.Kraus.boundaryEnergyUpper
+#print axioms LTI.Kraus.boundarySquareEnergyUpper
