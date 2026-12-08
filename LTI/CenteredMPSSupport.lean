@@ -15,7 +15,9 @@ set_option maxHeartbeats 1000000
 theorem centerWordTensor (A : Tensor d D) (m : ℕ) (a b : d) (x : Word d (2*m+1)) :
     wordTensor A (2*(m+1)+1) (centerEquiv m ((a,b),x)) =
       (A a * wordTensor A (2*m+1) x) * A b := by
-  rw [centerEquivApply,LTI.Transfer.wordTensorCons,LTI.BondContext.wordTensorSnoc,Matrix.mul_assoc]
+  rw [centerEquivApply,LTI.Transfer.wordTensorCons]
+  change A a * wordTensor A ((2*m+1)+1) (Fin.snoc x b) = _
+  rw [LTI.BondContext.wordTensorSnoc,Matrix.mul_assoc]
 
 theorem centerLiftAnnihilates (A : Tensor d D) (m : ℕ) (H : Op d (2*m+1))
     (hz : Annihilates H (wordTensor A (2*m+1))) :
@@ -160,7 +162,7 @@ theorem centeredProjectionFamily (A : Tensor d D) (h : Matrix (d × d) (d × d) 
     · obtain ⟨a,ha,hb⟩ := LTI.InjectiveGram.injectiveMassLower _ (hinj L hk)
       obtain ⟨G,P,hGW,hPG,hP,hPP,hPW,_,_⟩ := LTI.BlockProjection.blockProjection _ a ha hb
       exact ⟨P,G,hP,hPP,fun _ => ⟨hPG,hPW⟩,fun hc => (not_lt_of_ge hk hc).elim⟩
-    · exact ⟨0,0,Matrix.IsHermitian.zero,by simp,fun hc => (hk hc).elim,fun _ => rfl⟩
+    · exact ⟨0,0,by simp [Matrix.IsHermitian],by simp,fun hc => (hk hc).elim,fun _ => rfl⟩
   choose P G hP hPP hPG hsmall using hchoose
   refine ⟨P,G,hP,hPP,hPG,?_,?_,?_⟩
   · intro L i j hi hj

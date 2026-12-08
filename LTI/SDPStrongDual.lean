@@ -47,7 +47,7 @@ theorem differenceHermitian {n : ℕ} (A : Op d n) (hA : A.IsHermitian) : (diffe
 def differenceSubspace (d : Type*) [Fintype d] [DecidableEq d] (n : ℕ) : Submodule ℝ (Op d (n+1)) where
   carrier := {B | ∃ Y : Op d n, Y.IsHermitian ∧ difference Y=B}
   zero_mem' := by
-    refine ⟨0,Matrix.IsHermitian.zero,?_⟩
+    refine ⟨0,by simp [Matrix.IsHermitian],?_⟩
     unfold difference liftFirst liftLast
     rw [liftZero,liftZero,sub_self]
   add_mem' := by

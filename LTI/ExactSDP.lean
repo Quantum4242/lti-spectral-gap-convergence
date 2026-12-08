@@ -81,10 +81,10 @@ theorem identityDual (h : Matrix (d × d) (d × d) ℂ) (n : ℕ)
     by_cases hxy : x=y
     · subst y
       simp [traceFirst,traceLast,Matrix.one_apply]
-    · have hc (b : d) : Fin.cons b x ≠ Fin.cons b y := by
+    · have hc (b : d) : (Fin.cons b x : Word d (n+1)) ≠ Fin.cons b y := by
         intro h
         exact hxy (by simpa using congrArg Fin.tail h)
-      have hs (b : d) : Fin.snoc x b ≠ Fin.snoc y b := by
+      have hs (b : d) : (Fin.snoc x b : Word d (n+1)) ≠ Fin.snoc y b := by
         intro h
         exact hxy (by simpa using congrArg Fin.init h)
       simp [traceFirst,traceLast,Matrix.one_apply,hc,hs]
