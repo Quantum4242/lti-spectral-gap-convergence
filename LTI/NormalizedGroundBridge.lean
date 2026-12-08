@@ -24,7 +24,7 @@ theorem scaledWord (A : Tensor d D) (s : ℂ) (n : ℕ) (x : Word d n) :
   | zero => simp [wordTensor]
   | succ n ih =>
     simp only [wordTensor, scaledTensor]
-    rw [ih (Fin.tail x), Matrix.smul_mul, Matrix.mul_smul, smul_smul, ← pow_succ']
+    rw [ih (fun i : Fin n => x i.succ), Matrix.smul_mul, Matrix.mul_smul, smul_smul, ← pow_succ']
 
 theorem scaledBlock (A : Tensor d D) (s : ℂ) (n : ℕ) :
     block (wordTensor (scaledTensor A s) n) = s^n • block (wordTensor A n) := by
@@ -101,7 +101,7 @@ theorem normalizedJointLimits (A : Tensor d D) (k : ℕ) (hk : 0 < k)
   refine ⟨mu,R,Q,TL,TR,SL,SR,hmu,hLS,hSL,hRS,hSR,?_,htrace,?_,?_⟩
   · exact hT
   · exact hG
-  · simpa only [Matrix.conjTranspose_mul,Matrix.mul_assoc] using hW
+  · simpa only [scaledTensor,Matrix.conjTranspose_mul,Matrix.mul_assoc] using hW
 
 theorem normalizedGroundAndMass (A : Tensor d D) (k : ℕ) (hk : 0 < k)
     (hA : Function.Injective (block (wordTensor A k)).mulVecLin)

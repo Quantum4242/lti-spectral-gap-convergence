@@ -51,7 +51,7 @@ theorem purePair (v : Z → ℂ) (H : Mat Z) :
   intro z _
   apply Finset.sum_congr rfl
   intro y _
-  change (v z * star (v y))*H y z = H y z*star (v y)*v z
+  simp only [Matrix.vecMulVec, Matrix.of_apply, Pi.star_apply]
   ring
 end General
 

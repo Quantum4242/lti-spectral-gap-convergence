@@ -26,7 +26,7 @@ theorem embedOne {A G : Type*} [Fintype A] [Fintype G] [DecidableEq A] [Decidabl
   by_cases hxy : x=y
   · subst y
     have ho : ∀ i : G, i ∉ Set.range e → x i=x i := fun _ _ => rfl
-    simp only [if_pos ho,Matrix.one_apply,if_true]
+    simp [Matrix.one_apply]
   · by_cases ho : ∀ i : G, i ∉ Set.range e → x i=y i
     · have hi : (fun a => x (e a)) ≠ (fun a => y (e a)) := by
         intro h
@@ -221,7 +221,14 @@ theorem physicalSeamCap {J : Type*} [Fintype J] [DecidableEq J]
   have hp' := LTI.ActualSewingBounds.cycleLiftPositive (I := J) _ (seamOperatorPositive h hp m r hr)
   have hc' := cycleOrderMono (I := J) _ _ (seamOperatorCap h hc m r hr)
   rw [cycleScale,cycleOne] at hc'
-  exact ⟨hp',hc',LTI.RingHamiltonianGeometry.squareCap _ hp' _ (by positivity) hc'⟩
+  let T := Output (Word d m) (Word d r) (Word d 1) J
+  have hcap' : cycleLift (I := J) (seamOperator h m r) ≤
+      ((2*(m:ℝ)+2 : ℝ) : ℂ) • (1 : Mat T) := by
+    convert hc' using 1 <;> (ext x y; by_cases hxy : x=y <;> simp [Matrix.one_apply,hxy])
+  have hsq := LTI.RingHamiltonianGeometry.squareCap _ hp' _ (by positivity : 0≤2*(m:ℝ)+2) hcap'
+  refine ⟨hp',?_,?_⟩
+  · convert hcap' using 1 <;> (ext x y; by_cases hxy : x=y <;> simp [Matrix.one_apply,hxy])
+  · convert hsq using 1 <;> (ext x y; by_cases hxy : x=y <;> simp [Matrix.one_apply,hxy])
 end LTI.PhysicalSeamBounds
 
 #print axioms LTI.PhysicalSeamBounds.embedOne
