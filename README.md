@@ -1,5 +1,10 @@
 # LTI spectral-gap convergence
 
+**Research development branch.** A first analytical preprint and reproducible partial-formalization snapshot is prepared on [v0.1-preview](https://github.com/Quantum4242/lti-spectral-gap-convergence/tree/v0.1-preview). Read the [manuscript](https://github.com/Quantum4242/lti-spectral-gap-convergence/blob/v0.1-preview/MANUSCRIPT.md) and [verification record](https://github.com/Quantum4242/lti-spectral-gap-convergence/blob/v0.1-preview/VERIFICATION.md).
+
+The main branch contains ongoing formalization work and may fail CI. The preview's frozen code passed 158/158 strict axiom audits; latest development run [48035495122](https://github.com/Quantum4242/lti-spectral-gap-convergence/actions/runs/48035495122) produced 211 standard reports but failed overall. The complete convergence theorem is not yet Lean-certified or independently refereed. No priority claim.
+
+
 Private research and formal-verification workspace.
 
 ## Research question
