@@ -83,7 +83,12 @@ theorem transferTrace (A : Tensor P D) :
         apply Finset.sum_congr rfl
         intro a _
         exact Finset.sum_comm
-    _ = _ := Finset.sum_comm
+    _ = _ := by
+      rw [Finset.sum_comm]
+      apply Finset.sum_congr rfl
+      intro p _
+      rw [Finset.sum_comm]
+      rfl
 
 theorem marginalTrace (A : Tensor P D) (B : Tensor Q D) :
     Matrix.trace (marginal A B) = Matrix.trace (transfer A * transfer B) := by
@@ -94,7 +99,9 @@ theorem marginalTrace (A : Tensor P D) (B : Tensor Q D) :
   intro p _
   apply Finset.sum_congr rfl
   intro q _
-  ring
+  change Matrix.trace (A p * B q) * star (Matrix.trace (A p * B q)) =
+    star (Matrix.trace (A p * B q)) * Matrix.trace (A p * B q)
+  exact mul_comm _ _
 
 theorem fixedCoefficient (U : Matrix D D ℂ →ₗ[ℂ] Matrix D D ℂ)
     (R : Matrix D D ℂ) (F : Matrix D D ℂ →ₗ[ℂ] ℂ)
@@ -118,7 +125,7 @@ theorem rankOneTrace (R : Matrix D D ℂ) (F : Matrix D D ℂ →ₗ[ℂ] ℂ) :
     exact Matrix.matrix_eq_sum_single R
   conv_rhs => rw [hR]
   simp only [Matrix.trace, Matrix.of_apply, Fintype.sum_prod_type, endpointCoefficient,
-    map_sum, map_smul, smul_eq_mul]
+    map_sum, map_smul, smul_eq_mul, Matrix.diag_apply]
 
 theorem traceNormLimit (A : Tensor d D) (R Q₀ : Matrix D D ℂ)
     (hlim : Tendsto (fun n : ℕ => (transfer A)^n) atTop

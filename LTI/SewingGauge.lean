@@ -29,6 +29,7 @@ theorem tensorBlockMul (M : Mat X Y) (N : Mat A B) (K : Mat Y Z) (L : Mat B C) :
   rcases zc with ⟨z,c⟩
   simp only [tensorBlock, Matrix.of_apply, Matrix.mul_apply,
     Fintype.sum_prod_type, Finset.sum_mul, Finset.mul_sum]
+  rw [Finset.sum_comm (s := (Finset.univ : Finset B))]
   apply Finset.sum_congr rfl
   intro y _
   apply Finset.sum_congr rfl
@@ -52,7 +53,7 @@ theorem inputGauge (W : Mat P (Pair D)) (TL TR : Mat D D) :
   ext oi ab
   rcases oi with ⟨⟨o₁,o₂⟩,⟨i₁,i₂⟩⟩
   rcases ab with ⟨⟨a₁,a₂⟩,⟨b₁,b₂⟩⟩
-  simp only [reorderSquare, inputOrder, endpointProduct, tensorBlock, Matrix.of_apply]
+  simp only [reorderSquare, inputOrder, endpointProduct, tensorBlock, Matrix.of_apply, Equiv.coe_fn_mk]
   ring
 
 theorem outputGauge (W : Mat P (Pair D)) (F : Mat Q (Pair D)) (TL TR : Mat D D) :
@@ -69,7 +70,7 @@ theorem outputGauge (W : Mat P (Pair D)) (F : Mat Q (Pair D)) (TL TR : Mat D D) 
   ext oi ab
   rcases oi with ⟨⟨⟨o₁,o₂⟩,⟨z₁,z₂⟩⟩,⟨i₁,i₂⟩⟩
   rcases ab with ⟨⟨⟨a₁,a₂⟩,⟨c₁,c₂⟩⟩,⟨b₁,b₂⟩⟩
-  simp only [reorderSquare, outputOrder, endpointProduct, tensorBlock, Matrix.of_apply]
+  simp only [reorderSquare, outputOrder, endpointProduct, tensorBlock, Matrix.of_apply, Equiv.coe_fn_mk]
   ring
 
 theorem rawResetNonzero [Nonempty D] : (outerBufferVector : End D → ℂ) ≠ 0 := by
@@ -265,7 +266,7 @@ theorem whitenedKrausWindow [DecidableEq D] [DecidableEq P]
   simp only [LTI.SewingWindow.rawOutputAction, LTI.MPS.physicalResetIdentity, x,
     LTI.MPS.sewnWindowIdentity, mul_ite, mul_zero]
   rw [Finset.sum_eq_single (a,b)]
-  · simp only [if_pos rfl]
+  · simp only [if_true]
     ring
   · intro o _ ho
     simp [ho]

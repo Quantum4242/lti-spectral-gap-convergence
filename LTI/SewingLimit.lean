@@ -35,9 +35,9 @@ theorem secondMomentLimit (g a b C L F E E2 : ℝ) (hg : 0≤g)
     (hlo : ∀ᶠ r in atTop, ar r*L≤er r)
     (hhi : ∀ᶠ r in atTop, e2r r≤(Real.sqrt (br r*(L*F+2))+Real.sqrt (cr r))^2)
     (hgap : g*E≤E2) : g*a*L≤(Real.sqrt (b*(L*F+2))+Real.sqrt C)^2 := by
-  have hl : a*L≤E := le_of_tendsto_of_tendsto' (ha.mul_const L) he hlo
+  have hl : a*L≤E := le_of_tendsto_of_tendsto (ha.mul_const L) he hlo
   have hu : E2≤(Real.sqrt (b*(L*F+2))+Real.sqrt C)^2 :=
-    le_of_tendsto_of_tendsto' he2 (squareRootLimit br cr b C (L*F+2) hb hc) hhi
+    le_of_tendsto_of_tendsto he2 (squareRootLimit br cr b C (L*F+2) hb hc) hhi
   calc
     g*a*L = g*(a*L) := by ring
     _ ≤ g*E := mul_le_mul_of_nonneg_left hl hg
@@ -80,7 +80,7 @@ theorem youngRootBound (u v t : ℝ) (hu : 0≤u) (hv : 0≤v) (ht : 0<t) :
         rw [htv,one_mul]
         nlinarith only [Real.sq_sqrt hv, congrArg (fun x : ℝ => t^2*x) (Real.sq_sqrt hu)]
   have hh : 0≤t*(((1+t)*u+(1+t⁻¹)*v)-(Real.sqrt u+Real.sqrt v)^2) := by rw [he]; exact hp
-  exact sub_nonneg.mp (nonneg_of_mul_nonneg_left hh ht)
+  exact sub_nonneg.mp (nonneg_of_mul_nonneg_right hh ht)
 
 theorem fixedWindowLinearLower (g a b C L F t : ℝ)
     (hb : 0<b) (hC : 0≤C) (hL : 0<L) (ht : 0<t) (hF : 0≤L*F+2)
@@ -92,7 +92,7 @@ theorem fixedWindowLinearLower (g a b C L F t : ℝ)
   nlinarith only [h']
 
 theorem dualInfLower {S : Type*} (f : S → ℝ) (hS : Nonempty S) (c : ℝ)
-    (h : ∀ x, c≤f x) : c≤sInf (Set.range f) := by
+    (h : ∀ x, c≤f x) : c ≤ sInf (Set.range f) := by
   letI := hS
   apply le_csInf (Set.range_nonempty f)
   rintro _ ⟨x,rfl⟩
