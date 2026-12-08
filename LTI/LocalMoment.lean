@@ -59,7 +59,9 @@ theorem quadraticDiscriminant (u w v : ℝ) (hu : 0 ≤ u)
     have he : (-w/u)^2*u + 2*(-w/u)*w + v = (u*v-w^2)/u := by
       field_simp [hz] <;> ring
     rw [he] at hh
-    exact sub_nonneg.mp ((le_div_iff₀ hp).mp (by simpa only [zero_mul] using hh))
+    have hsub := (le_div_iff₀ hp).mp hh
+    rw [zero_mul] at hsub
+    exact sub_nonneg.mp hsub
 
 theorem pairingCS (ρ A B : Mat I) (hρ : ρ.PosSemidef) :
     (pairing ρ A B)^2 ≤ pairing ρ A A * pairing ρ B B := by
@@ -158,7 +160,7 @@ theorem centeredVariance (ρ A : Mat I) (hρ : ρ.IsHermitian)
   simp only [Matrix.conjTranspose_sub, Matrix.conjTranspose_smul, Matrix.conjTranspose_one,
     Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_smul, Matrix.smul_mul, Matrix.one_mul,
     Matrix.mul_one, Matrix.mul_assoc, Matrix.trace_sub, Matrix.trace_smul,
-    hA, hC, ht, smul_eq_mul, mul_one, hcc, hcc', Complex.sub_re, Complex.ofReal_re]
+    hA, hC, ht, smul_eq_mul, mul_one, hcc, hcc', Complex.sub_re, Complex.ofReal_re, Complex.zero_re]
   <;> ring
 
 theorem localVarianceRayleigh (ρ A H X : Mat I) (d : ℝ) (hd : 0 ≤ d)

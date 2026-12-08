@@ -38,7 +38,7 @@ theorem goodBlockColumn [DecidableEq I] (T : Tensor P D) (A : Tensor U D)
       (fun i => if i=z.2 then 1 else 0) := by
   funext y
   simp only [goodBlock, tensorBlock, blockMatrix, Matrix.of_apply, inputWindowOrder,
-    leftWindow, rightWindow, goodVector, Matrix.one_apply]
+    leftWindow, rightWindow, goodVector, Matrix.one_apply, Equiv.coe_fn_mk]
 
 theorem goodBlockMassLower [DecidableEq I] (T : Tensor P D) (A : Tensor U D)
     (l r : ℝ) (hl : 0 < l) (hr : 0 < r)
@@ -65,11 +65,13 @@ theorem fixedGoodProjection [DecidableEq D] [DecidableEq P] [DecidableEq U] [Dec
     (hL : Function.Injective (blockMatrix (leftWindow T A)).mulVecLin)
     (hR : Function.Injective (blockMatrix (rightWindow T A)).mulVecLin) :
     ∃ (J : Mat (GoodIndex D I) (Input P U I)) (Pg : Mat (Input P U I) (Input P U I)),
-      J*goodBlock T A=1 ∧ goodBlock T A*J=Pg ∧ Pg.IsHermitian ∧ Pg*Pg=Pg ∧ Pg*goodBlock T A=goodBlock T A := by
+      J*goodBlock (I := I) T A=1 ∧ goodBlock (I := I) T A*J=Pg ∧ Pg.IsHermitian ∧ Pg*Pg=Pg ∧
+      Pg*goodBlock (I := I) T A=goodBlock (I := I) T A := by
   obtain ⟨l,hl,hlow⟩ := LTI.InjectiveGram.injectiveMassLower (blockMatrix (leftWindow T A)) hL
   obtain ⟨r,hr,hrow⟩ := LTI.InjectiveGram.injectiveMassLower (blockMatrix (rightWindow T A)) hR
   obtain ⟨J,Pg,hJ,hP,hh,hi,hW,_,_⟩ := LTI.BlockProjection.blockProjection
-    (goodBlock T A) (l*r) (mul_pos hl hr) (goodBlockMassLower T A l r hl hr hlow hrow)
+    (goodBlock (I := I) T A) (l*r) (mul_pos hl hr)
+      (goodBlockMassLower (I := I) T A l r hl hr hlow hrow)
   exact ⟨J,Pg,hJ,hP,hh,hi,hW⟩
 
 theorem complementGoodVector [DecidableEq D] [DecidableEq P] [DecidableEq U] [DecidableEq I]
@@ -125,8 +127,10 @@ theorem actualBoundaryOnSupport [DecidableEq D] [DecidableEq P] [DecidableEq U] 
   intro z
   rw [goodBlockColumn]
   cases j with
-  | inl o => exact LTI.SewnBoundary.whitenedGoodBoundary T B A H hH TL TR SL SR hL hR hSL hSR
-      G p hGW hpW eta c heta buf z.1.1.1 z.1.2.2 z.1.2.1 z.1.1.2 o _
+  | inl o =>
+    exact LTI.SewnBoundary.whitenedGoodBoundary (I := I) T B A H hH TL TR SL SR hL hR hSL hSR
+      G p hGW hpW eta c heta buf z.1.1.1 z.1.2.2 z.1.2.1 z.1.1.2 o
+      (fun i : I => if i=z.2 then 1 else 0)
   | inr k =>
     cases k
     rw [complementGoodVector T B A TL TR SL SR hL hR G p hpW eta buf]
