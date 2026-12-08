@@ -3,13 +3,13 @@ import Mathlib
 /-! Scalar and finite-sum components of the candidate LTI convergence proof.
 The physical MPS hypotheses are not established by this module. -/
 
-open scoped BigOperators
+open scoped BigOperators Topology
 open Filter
 
 namespace LTI
 
 theorem localMoment (d E v E2 : ℝ) (hE : 0 ≤ E) (hv : 0 ≤ v)
-    (hE2 : 0 ≤ E2) (hd : 0 ≤ d)
+    (hE2 : 0 ≤ E2) (_hd : 0 ≤ d)
     (hgap : d * v ≤ E) (hcs : E ^ 2 ≤ v * E2) :
     d * E ≤ E2 := by
   by_cases hz : v = 0
@@ -60,7 +60,7 @@ theorem linearError (d a b L F K : ℝ) (hb : 0 < b) (hL : 0 < L)
     (div_le_iff₀ hp).mpr (by nlinarith only [h])
   calc
     a / b * d - 2 / L - K / (b*L) =
-        (a*d*L-2*b-K)/(b*L) := by field_simp [ne_of_gt hb, ne_of_gt hL] <;> ring
+        (a*d*L-2*b-K)/(b*L) := by field_simp [ne_of_gt hb, ne_of_gt hL]
     _ ≤ F := hh
 
 theorem convergenceFromBounds (γ : ℕ → ℝ) (d : ℝ)
@@ -75,6 +75,57 @@ theorem convergenceFromBounds (γ : ℕ → ℝ) (d : ℝ)
   rw [Real.dist_eq, abs_of_nonpos (sub_nonpos.mpr (hu n))]
   linarith [hN n hn]
 
+section Sewing
+
+variable {P Q A B : Type} [Fintype P] [Fintype Q] [Fintype A] [Fintype B]
+
+/-- Resetting a pair of outer indices and summing the squared amplitudes
+over the reset outcomes preserves total mass if the inserted vector
+has unit squared norm. -/
+theorem resetMass (ω : A → ℝ) (x : A → B → ℝ)
+    (hω : ∑ a : A, (ω a)^2 = 1) :
+    (∑ j : A, ∑ a : A, ∑ b : B, (ω a * x j b)^2) =
+      ∑ j : A, ∑ b : B, (x j b)^2 := by
+  apply Finset.sum_congr rfl
+  intro j _
+  calc
+    (∑ a : A, ∑ b : B, (ω a * x j b)^2) =
+        ∑ a : A, (ω a)^2 * (∑ b : B, (x j b)^2) := by
+          apply Finset.sum_congr rfl
+          intro a _
+          rw [Finset.mul_sum]
+          apply Finset.sum_congr rfl
+          intro b _
+          ring
+    _ = _ := by rw [← Finset.sum_mul, hω, one_mul]
+
+/-- A Gram comparison transfers ideal reset mass estimates to physical
+coordinates. All inequalities relating the Gram form to the reference
+norm must be proved separately for an MPS. -/
+theorem gramMassLower (l u physIn refIn physOut refOut : ℝ)
+    (hu : 0 < u) (hl : 0 ≤ l)
+    (hin : physIn ≤ u * refIn)
+    (hout : l * refOut ≤ physOut) (hmass : refOut = refIn) :
+    l / u * physIn ≤ physOut := by
+  have h := mul_le_mul_of_nonneg_left hin hl
+  rw [div_mul_eq_mul_div]
+  apply (div_le_iff₀ hu).mpr
+  rw [hmass] at hout
+  nlinarith [mul_le_mul_of_nonneg_right hout (le_of_lt hu)]
+
+theorem gramMassUpper (l u physIn refIn physOut refOut : ℝ)
+    (hl : 0 < l) (hu : 0 ≤ u)
+    (hin : l * refIn ≤ physIn)
+    (hout : physOut ≤ u * refOut) (hmass : refOut = refIn) :
+    physOut ≤ u / l * physIn := by
+  rw [div_mul_eq_mul_div]
+  apply (le_div_iff₀ hl).mpr
+  rw [hmass] at hout
+  nlinarith [mul_le_mul_of_nonneg_right hout (le_of_lt hl),
+    mul_le_mul_of_nonneg_left hin hu]
+
+end Sewing
+
 end LTI
 
 #print axioms LTI.localMoment
@@ -83,3 +134,7 @@ end LTI
 #print axioms LTI.weightedComparison
 #print axioms LTI.linearError
 #print axioms LTI.convergenceFromBounds
+
+#print axioms LTI.resetMass
+#print axioms LTI.gramMassLower
+#print axioms LTI.gramMassUpper
