@@ -136,7 +136,7 @@ theorem limitClosedConstraint (ρ : ℕ → CenteredFamily d)
     (hφ : StrictMono φ) (ht : Tendsto (ρ ∘ φ) atTop (𝓝 F))
     (S : Set (CenteredFamily d)) (hS : IsClosed S)
     (he : ∀ᶠ n in atTop, ρ n ∈ S) : F ∈ S := by
-  exact hS.mem_of_tendsto ht (he.comp_tendsto hφ.tendsto_atTop)
+  exact hS.mem_of_tendsto ht (hφ.tendsto_atTop.eventually he)
 
 /-- Limit of bounded, eventually normalized positive and consistent
 marginals is an infinite centered density family. The entry bound for
@@ -228,13 +228,13 @@ theorem normalizedGramEntry (B : Matrix X Y ℂ)
     ‖(B * B.conjTranspose) x y‖ ≤ ∑ j : Y, ‖B x j * star (B y j)‖ := by
       rw [Matrix.mul_apply]
       exact norm_sum_le _ _
-    _ = ∑ j : Y, ‖B x j‖ * ‖B y j‖ := by simp [norm_mul]
+    _ = ∑ j : Y, ‖B x j‖ * ‖B y j‖ := by simp
     _ ≤ ∑ j : Y, (‖B x j‖ ^ 2 + ‖B y j‖ ^ 2) / 2 := by
       apply Finset.sum_le_sum
       intro j _
       nlinarith [sq_nonneg (‖B x j‖ - ‖B y j‖)]
     _ = ((∑ j : Y, ‖B x j‖ ^ 2) + ∑ j : Y, ‖B y j‖ ^ 2) / 2 := by
-      rw [Finset.sum_div, Finset.sum_add_distrib]
+      simp only [div_eq_mul_inv, add_mul, Finset.sum_add_distrib, Finset.sum_mul]
     _ ≤ 1 := by linarith [row x, row y]
 
 end GramEntry
