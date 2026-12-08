@@ -25,7 +25,7 @@ theorem embedOne {A G : Type*} [Fintype A] [Fintype G] [DecidableEq A] [Decidabl
   rw [localEntry]
   by_cases hxy : x=y
   · subst y
-    simp only [Matrix.one_apply,if_true]
+    simp only [Matrix.one_apply,if_true,forall_const]
   · by_cases ho : ∀ i : G, i ∉ Set.range e → x i=y i
     · have hi : (fun a => x (e a)) ≠ (fun a => y (e a)) := by
         intro h
@@ -101,9 +101,8 @@ theorem seamOpenCap (h : Mat (d × d)) (hc : h≤1) (m r : ℕ) (hr : 1≤r) :
     unfold seamSize
     omega
   refine (add_le_add hL hR).trans_eq ?_
-  simp only [Finset.sum_const,Finset.card_range]
-  ext x y
-  simp only [Matrix.add_apply,Matrix.smul_apply,smul_eq_mul,Matrix.nsmul_apply,nsmul_eq_mul]
+  simp only [Finset.sum_const,Finset.card_range,← Nat.cast_smul_eq_nsmul ℂ,← add_smul]
+  congr 1
   push_cast
   ring
 
@@ -113,9 +112,13 @@ theorem seamOperatorPositive (h : Mat (d × d)) (hp : h.PosSemidef) (m r : ℕ) 
 theorem seamOperatorCap (h : Mat (d × d)) (hc : h≤1) (m r : ℕ) (hr : 1≤r) :
     seamOperator h m r≤(((2*(m:ℝ)+2 : ℝ)) : ℂ) • (1 : Mat (Window (Word d m) (Word d r) (Word d 1))) := by
   have hh := LTI.SewingParentSupport.reindexOrder (seamWord (d := d) m 1 r) _ _ (seamOpenCap h hc m r hr)
-  convert hh using 1
-  ext x y
-  simp only [Matrix.submatrix_apply,Matrix.smul_apply,Matrix.one_apply,(seamWord m 1 r).injective.eq_iff]
+  have he : ((((2*(m:ℝ)+2 : ℝ)) : ℂ) • (1 : Op d (seamSize m 1 r))).submatrix
+      (seamWord m 1 r) (seamWord m 1 r) =
+      (((2*(m:ℝ)+2 : ℝ)) : ℂ) • (1 : Mat (Window (Word d m) (Word d r) (Word d 1))) := by
+    ext x y
+    simp only [Matrix.submatrix_apply,Matrix.smul_apply,Matrix.one_apply,(seamWord m 1 r).injective.eq_iff]
+  rw [he] at hh
+  exact hh
 
 theorem sumAnnihilation {P J : Type*} [Fintype P] (S : Finset J)
     (H : J → Mat P) (T : Tensor P D) (hz : ∀ j∈S, Annihilates (H j) T) :
@@ -148,7 +151,13 @@ theorem seamAnnihilates (A : Tensor d D) (h : Mat (d × d))
     unfold seamOpen
     simp only [Matrix.add_apply,add_mul,Finset.sum_add_distrib,hL p a b,hR p a b,add_zero]
   have he := LTI.BondContext.reindexAnnihilation (seamWord (d := d) m 1 r) (seamOpen h m r) W hz
-  simpa only [seamOperator,W,Function.comp_apply,LTI.SewnWordGeometry.seamWordTensor] using he
+  have heq : (fun p : Window (Word d m) (Word d r) (Word d 1) => W (seamWord m 1 r p)) =
+      cyclicTensor (wordTensor A m) (wordTensor A r) (wordTensor A 1) := by
+    funext p
+    exact LTI.SewnWordGeometry.seamWordTensor A m 1 r p
+  change Annihilates (seamOperator h m r) (fun p => W (seamWord m 1 r p)) at he
+  rw [heq] at he
+  exact he
 
 section Lift
 variable {P Q U : Type*} [Fintype P] [Fintype Q] [Fintype U]
@@ -157,6 +166,8 @@ variable {P Q U : Type*} [Fintype P] [Fintype Q] [Fintype U]
 theorem cycleOne : cycleLift (I := I) (1 : Mat (Window P Q U))=1 := by
   classical
   ext x y
+  unfold cycleLift
+  simp only [Matrix.of_apply, Matrix.smul_apply, Matrix.sub_apply, smul_eq_mul]
   change (if (cycleOrder x).2=(cycleOrder y).2 then
     (1 : Mat (Window P Q U)) (cycleOrder x).1 (cycleOrder y).1 else 0) = (1 : Mat (Output P Q U I)) x y
   by_cases hxy : x=y
@@ -174,6 +185,8 @@ theorem cycleScale (c : ℂ) (H : Mat (Window P Q U)) :
     cycleLift (I := I) (c • H)=c • cycleLift H := by
   classical
   ext x y
+  unfold cycleLift
+  simp only [Matrix.of_apply, Matrix.smul_apply, Matrix.sub_apply, smul_eq_mul]
   change (if (cycleOrder x).2=(cycleOrder y).2 then
     (c • H) (cycleOrder x).1 (cycleOrder y).1 else 0)=
       c*(if (cycleOrder x).2=(cycleOrder y).2 then H (cycleOrder x).1 (cycleOrder y).1 else 0)
@@ -185,6 +198,8 @@ theorem cycleSub (H K : Mat (Window P Q U)) :
     cycleLift (I := I) (H-K)=cycleLift H-cycleLift K := by
   classical
   ext x y
+  unfold cycleLift
+  simp only [Matrix.of_apply, Matrix.smul_apply, Matrix.sub_apply, smul_eq_mul]
   change (if (cycleOrder x).2=(cycleOrder y).2 then (H-K) (cycleOrder x).1 (cycleOrder y).1 else 0)=
     (if (cycleOrder x).2=(cycleOrder y).2 then H (cycleOrder x).1 (cycleOrder y).1 else 0)-
     (if (cycleOrder x).2=(cycleOrder y).2 then K (cycleOrder x).1 (cycleOrder y).1 else 0)
@@ -198,14 +213,16 @@ theorem cycleOrderMono (H K : Mat (Window P Q U)) (h : H≤K) :
   exact LTI.ActualSewingBounds.cycleLiftPositive _ (Matrix.le_iff.mp h)
 end Lift
 
-theorem physicalSeamCap (h : Mat (d × d)) (hp : h.PosSemidef) (hc : h≤1)
+theorem physicalSeamCap {J : Type*} [Fintype J] [DecidableEq J]
+    (h : Mat (d × d)) (hp : h.PosSemidef) (hc : h≤1)
     (m r : ℕ) (hr : 1≤r) :
-    let H := cycleLift (I := I) (seamOperator h m r)
+    let H : Mat (Output (Word d m) (Word d r) (Word d 1) J) := cycleLift (I := J) (seamOperator h m r)
     let M := 2*(m:ℝ)+2
-    H.PosSemidef ∧ H≤(M : ℂ) • 1 ∧ H*H≤((M^2 : ℝ) : ℂ) • 1 := by
+    H.PosSemidef ∧ H≤(M : ℂ) • (1 : Mat (Output (Word d m) (Word d r) (Word d 1) J)) ∧
+      H*H≤((M^2 : ℝ) : ℂ) • (1 : Mat (Output (Word d m) (Word d r) (Word d 1) J)) := by
   dsimp only
-  have hp' := LTI.ActualSewingBounds.cycleLiftPositive (I := I) _ (seamOperatorPositive h hp m r hr)
-  have hc' := cycleOrderMono (I := I) _ _ (seamOperatorCap h hc m r hr)
+  have hp' := LTI.ActualSewingBounds.cycleLiftPositive (I := J) _ (seamOperatorPositive h hp m r hr)
+  have hc' := cycleOrderMono (I := J) _ _ (seamOperatorCap h hc m r hr)
   rw [cycleScale,cycleOne] at hc'
   exact ⟨hp',hc',LTI.RingHamiltonianGeometry.squareCap _ hp' _ (by positivity) hc'⟩
 end LTI.PhysicalSeamBounds

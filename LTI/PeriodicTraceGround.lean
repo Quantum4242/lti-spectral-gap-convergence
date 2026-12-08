@@ -28,8 +28,9 @@ theorem chartLast (x : Config (ZMod (n+1)) d) (i : ZMod (n+1)) :
     wordChart (n+1) (i+1) x (Fin.last n) = wordChart (n+1) i x 0 := by
   change x ((i+1)+(n : ZMod (n+1))) = x (i+0)
   have h : (1 : ZMod (n+1))+(n : ZMod (n+1))=0 := by
-    rw [← Nat.cast_one, ← Nat.cast_add]
-    simpa only [Nat.add_comm 1 n] using (ZMod.natCast_self (n+1))
+    have hc : ((n+1 : ℕ) : ZMod (n+1))=0 := ZMod.natCast_self (n+1)
+    rw [Nat.cast_add,Nat.cast_one,add_comm] at hc
+    exact hc
   rw [add_assoc,h]
 
 theorem chartRotate (x : Config (ZMod (n+1)) d) (i : ZMod (n+1)) :
@@ -109,13 +110,8 @@ theorem periodicTraceGround (A : Tensor d D) (h : Mat (d × d))
     (n : ℕ) [NeZero (n+1)] (hn : 1 ≤ n) (ht : (1 : ZMod (n+1)) ≠ 0) :
     (LTI.PeriodicCertificate.total (periodicBond h 1 ht)).mulVec (traceVector n A)=0 := by
   unfold LTI.PeriodicCertificate.total
-  funext x
-  change (∑ y : Config (ZMod (n+1)) d, (∑ i : ZMod (n+1), periodicBond h 1 ht i x y)*traceVector n A y)=0
-  simp only [Finset.sum_mul]
-  rw [Finset.sum_comm]
-  apply Finset.sum_eq_zero
-  intro i _
-  exact congrFun (periodicTraceBondKilled A h hh n hn ht i) x
+  rw [LTI.Intertwine.sumMulVec]
+  exact Finset.sum_eq_zero (fun i _ => periodicTraceBondKilled A h hh n hn ht i)
 
 theorem traceVectorMass (A : Tensor d D) (n : ℕ) [NeZero (n+1)] :
     squaredMass (traceVector n A) =
