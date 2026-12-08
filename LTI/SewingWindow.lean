@@ -111,7 +111,7 @@ theorem complementKrausWindow [DecidableEq D] [DecidableEq P]
   have hz : ((1-p)*inputBlock (blockMatrix T) : Mat (P × P) (End D))=0 := by
     rw [Matrix.sub_mul,Matrix.one_mul,hpW,sub_self]
   rw [hx]
-  change Matrix.mulVec (LTI.PhysicalSewing.appendMatrix buf * (1-p) :
+  change Matrix.mulVec (LTI.PhysicalSewing.appendMatrix (X := P × P) buf * (1-p) :
     Mat ((P × P) × Q) (P × P))
     (Matrix.mulVec (inputBlock (blockMatrix T)) (windowVirtual A C a b u v)) = 0
   have h0 : Matrix.mulVec (1-p) (Matrix.mulVec (inputBlock (blockMatrix T))

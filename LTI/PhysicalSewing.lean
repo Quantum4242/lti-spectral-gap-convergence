@@ -114,7 +114,7 @@ noncomputable def kraus [DecidableEq P] (Wout : Mat ((P × P) × Q) (Out D))
     (Pair D ⊕ Unit) → Mat ((P × P) × Q) (P × P)
   | Sum.inl j => Wout * (LTI.MPS.resetMatrix eta j * (G*p : Mat (End D) (P × P)) :
       Mat (Out D) (P × P))
-  | Sum.inr _ => (appendMatrix buf * (1-p) : Mat ((P × P) × Q) (P × P))
+  | Sum.inr _ => (appendMatrix (X := P × P) buf * (1-p) : Mat ((P × P) × Q) (P × P))
 
 theorem fixedExteriorProjection [DecidableEq P] [DecidableEq D]
     (W : Mat P (Pair D)) (l u : ℝ) (hl : 0 < l) (hu : 0 < u) (hlu : l ≤ u)
@@ -172,13 +172,17 @@ theorem exteriorMassForProjection [DecidableEq P] [DecidableEq D]
     G p hp hid hWGp eta heta (Equiv.refl ((P × P) × Q)) (Matrix.mulVec B beta)
     (l^2) (u^2) (l^2*lr) (u^2*ur) hl2 hu2 (mul_nonneg (sq_nonneg _) hlr)
     (mul_nonneg (sq_nonneg _) hur) hin hout hbuf v
-  have happ : Matrix.mulVec (appendMatrix (Matrix.mulVec B beta) * (1-p) :
+  have happ : Matrix.mulVec (appendMatrix (X := P × P) (Matrix.mulVec B beta) * (1-p) :
       Mat ((P × P) × Q) (P × P)) v =
       LTI.MPS.appendVector (Equiv.refl ((P × P) × Q)) (Matrix.mulVec B beta)
         (Matrix.mulVec (1-p) v) := by
-    rw [← Matrix.mulVec_mulVec]
-    funext y
-    exact appendAction _ _ y
+    calc
+      _ = Matrix.mulVec (appendMatrix (X := P × P) (Matrix.mulVec B beta))
+          (Matrix.mulVec (1-p) v) :=
+        (Matrix.mulVec_mulVec v (appendMatrix (X := P × P) (Matrix.mulVec B beta)) (1-p)).symm
+      _ = _ := by
+        funext y
+        exact appendAction _ _ y
   have hsum : (∑ j : Pair D ⊕ Unit, squaredMass (Matrix.mulVec
       (kraus (outputBlock W B) G p eta (Matrix.mulVec B beta) j) v)) =
       (∑ j : Pair D, squaredMass (LTI.MPS.physicalKrausVector

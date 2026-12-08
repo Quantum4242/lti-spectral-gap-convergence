@@ -63,7 +63,7 @@ theorem krausFactor [DecidableEq P]
     exact outputFactor W B _ lr s
   | inr k =>
     cases k
-    change Matrix.mulVec (LTI.PhysicalSewing.appendMatrix (Matrix.mulVec B beta) * (1-p) :
+    change Matrix.mulVec (LTI.PhysicalSewing.appendMatrix (X := P × P) (Matrix.mulVec B beta) * (1-p) :
       Mat ((P × P) × Q) (P × P)) v (lr,s) = _
     rw [← Matrix.mulVec_mulVec, LTI.PhysicalSewing.appendAction]
     change Matrix.mulVec (1-p) v lr * (∑ z : Pair D, B s z * beta z) =
