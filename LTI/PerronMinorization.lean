@@ -82,7 +82,9 @@ theorem gramQuadratic {J : Type*} [Fintype J] (C : Mat D J) (y : D → ℂ) :
   simp only [dotProduct, mass, Pi.star_apply, Complex.ofReal_sum]
   apply Finset.sum_congr rfl
   intro j _
-  rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
+  rw [mul_comm]
+  change _ * (starRingEnd ℂ) _ = _
+  rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
 
 theorem gramColumnAmplitude {J : Type*} [Fintype J]
     (A : W → Mat D D) (B : Mat D J) (w : W) (y : D → ℂ) (j : J) :
@@ -101,23 +103,30 @@ theorem gramTraceMass {J : Type*} [Fintype J] (B : Mat D J) :
     (Matrix.trace (B * B.conjTranspose)).re =
       ∑ j : J, mass (fun i => B i j) := by
   change Complex.reLm (∑ i : D, ∑ j : J, B i j * star (B i j)) = _
-  simp only [map_sum, Complex.mul_conj, Complex.normSq_eq_norm_sq]
-  change (∑ i : D, ∑ j : J, (((‖B i j‖ ^ 2 : ℝ) : ℂ)).re) = _
-  simp only [Complex.ofReal_re, mass]
-  exact Finset.sum_comm
+  simp only [map_sum]
+  calc
+    (∑ i : D, ∑ j : J, Complex.reLm (B i j * star (B i j))) =
+        ∑ i : D, ∑ j : J, ‖B i j‖ ^ 2 := by
+      apply Finset.sum_congr rfl
+      intro i _
+      apply Finset.sum_congr rfl
+      intro j _
+      change (B i j * (starRingEnd ℂ) (B i j)).re = _
+      rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, Complex.ofReal_re]
+    _ = _ := Finset.sum_comm
 
 theorem sumQuadratic {K : Type*} [Fintype K] (M : K → Mat D D) (y : D → ℂ) :
     dotProduct (star y) (Matrix.mulVec (∑ k : K, M k) y) =
       ∑ k : K, dotProduct (star y) (Matrix.mulVec (M k) y) := by
   calc
     _ = ∑ i : D, ∑ j : D, ∑ k : K, star (y i) * (M k i j * y j) := by
-      simp only [dotProduct, Matrix.mulVec, Matrix.sum_apply, Finset.sum_mul, Finset.mul_sum]
+      simp only [dotProduct, Matrix.mulVec, Matrix.sum_apply, Pi.star_apply, Finset.sum_mul, Finset.mul_sum]
     _ = ∑ i : D, ∑ k : K, ∑ j : D, star (y i) * (M k i j * y j) := by
       apply Finset.sum_congr rfl
       intro i _
       exact Finset.sum_comm
     _ = ∑ k : K, ∑ i : D, ∑ j : D, star (y i) * (M k i j * y j) := Finset.sum_comm
-    _ = _ := by simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
+    _ = _ := by simp only [dotProduct, Matrix.mulVec, Pi.star_apply, Finset.mul_sum]
 
 theorem cpGramQuadratic {J : Type*} [Fintype J]
     (A : W → Mat D D) (B : Mat D J) (y : D → ℂ) :
@@ -156,10 +165,15 @@ theorem cpMinorization (A : W → Mat D D) (l : ℝ) (hl : 0 ≤ l)
     simp only [dotProduct, mass, Pi.star_apply, Complex.ofReal_sum]
     apply Finset.sum_congr rfl
     intro i _
-    rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
+    rw [mul_comm]
+    change _ * (starRingEnd ℂ) _ = _
+    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
   rw [hy, gramTraceMass, smul_eq_mul, ← Complex.ofReal_mul, ← Complex.ofReal_sub]
-  exact Complex.nonneg_iff.mpr ⟨by simpa using sub_nonneg.mpr
-    (gramMinorization A l hG (fun j i => B i j) y), by simp⟩
+  refine Complex.nonneg_iff.mpr ⟨?_, ?_⟩
+  · have hb := gramMinorization A l hG (fun j i => B i j) y
+    have hr := sub_nonneg.mpr hb
+    simpa [Complex.ofReal_sub, Complex.sub_re, Complex.ofReal_sum, Complex.ofReal_re] using hr
+  · simp
 
 noncomputable def cpLinear (A : W → Mat D D) : Mat D D →ₗ[ℂ] Mat D D where
   toFun := cpMap A

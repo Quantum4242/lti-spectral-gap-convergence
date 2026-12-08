@@ -143,11 +143,18 @@ theorem psdTraceCap (X : Mat D) (hX : X.PosSemidef) :
     by_cases hij : i = j <;> simp [B, A, Matrix.one_apply, Matrix.diagonal_apply, hij,
       Complex.ofReal_sub]
   have hu : U * U.conjTranspose = 1 := by
-    simpa only [U, ← Matrix.star_eq_conjTranspose] using
+    simpa only [U, Unitary.coe_star, ← Matrix.star_eq_conjTranspose] using
       Unitary.coe_mul_star_self hX.isHermitian.eigenvectorUnitary
   have hs : X = U * A * U.conjTranspose := by
-    simpa only [U, A, e, Function.comp_apply, Unitary.conjStarAlgAut_apply,
-      Matrix.star_eq_conjTranspose] using hX.isHermitian.spectral_theorem
+    have h := hX.isHermitian.spectral_theorem
+    rw [Unitary.conjStarAlgAut_apply] at h
+    change X = U * Matrix.diagonal (RCLike.ofReal ∘ e) * U.conjTranspose at h
+    have hA : Matrix.diagonal (RCLike.ofReal ∘ e) = A := by
+      apply congrArg Matrix.diagonal
+      funext i
+      rfl
+    rw [hA] at h
+    exact h
   have h := hB.mul_mul_conjTranspose_same U
   rw [hBA, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul,
     Matrix.mul_one, hu, ← hs] at h
@@ -162,6 +169,7 @@ theorem positiveSeed [Nonempty D] (T : Mat D →ₗ[ℂ] Mat D) (delta : ℝ)
       (T X - (lam : ℂ) • X).PosSemidef := by
   let n : ℝ := Fintype.card D
   have hn : 0 < n := by
+    change 0 < (Fintype.card D : ℝ)
     exact_mod_cast (Fintype.card_pos : 0 < Fintype.card D)
   let X : Mat D := ((n⁻¹ : ℝ) : ℂ) • (1 : Mat D)
   let lam : ℝ := delta * n
