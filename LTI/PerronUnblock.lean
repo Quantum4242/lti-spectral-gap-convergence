@@ -19,7 +19,7 @@ theorem iterateScaled (S : Mat D →ₗ[ℂ] Mat D) (a : ℂ) (X : Mat D) (n : �
   induction n with
   | zero => simp [iterate]
   | succ n ih =>
-      simp only [iterate, ih, LinearMap.smul_apply, map_smul, smul_smul, pow_succ']
+      simp only [iterate, ih, LinearMap.smul_apply, map_smul, smul_smul, pow_succ]
 
 theorem iterateCommute (S B : Mat D →ₗ[ℂ] Mat D)
     (h : ∀ X, S (B X) = B (S X)) (X : Mat D) (n : ℕ) :
@@ -123,6 +123,7 @@ theorem residueLimit (U B : Mat D →ₗ[ℂ] Mat D) (k : ℕ)
   convert h using 1
   funext n
   rw [iterateAddSteps, iterateBlocked U B k hblock]
+  rfl
 
 theorem allResiduesLimit {Y : Type*} [TopologicalSpace Y] (f : ℕ → Y) (y : Y)
     (k : ℕ) (hk : 0 < k)
