@@ -39,12 +39,17 @@ theorem commutingRay (S B : Mat D →ₗ[ℂ] Mat D) (R : Mat D) (F : Mat D →�
     funext n
     rw [iterateCommute S B hcomm, hfix]
   have hfixR : iterate B R = fun _ => R := funext hfix
-  have hRlim : R = F R • R := tendsto_nhds_unique
-    (hfixR.symm ▸ tendsto_const_nhds) (hlim R)
+  have hconstR : Tendsto (iterate B R) atTop (𝓝 R) := by
+    rw [hfixR]
+    exact tendsto_const_nhds
+  have hconstS : Tendsto (iterate B (S R)) atTop (𝓝 (S R)) := by
+    rw [hfixS]
+    exact tendsto_const_nhds
+  have hRlim : R = F R • R := tendsto_nhds_unique hconstR (hlim R)
   have htrace := congrArg Matrix.trace hRlim
   refine ⟨?_, ?_⟩
   · simpa [Matrix.trace_smul, htR, smul_eq_mul] using htrace.symm
-  · exact tendsto_nhds_unique (hfixS.symm ▸ tendsto_const_nhds) (hlim (S R))
+  · exact tendsto_nhds_unique hconstS (hlim (S R))
 
 theorem blockedCommutes (S B : Mat D →ₗ[ℂ] Mat D) (k : ℕ) (lam : ℂ)
     (hlam : lam ≠ 0) (hblock : ∀ X, iterate S X k = lam • B X) (X : Mat D) :
@@ -52,6 +57,7 @@ theorem blockedCommutes (S B : Mat D →ₗ[ℂ] Mat D) (k : ℕ) (lam : ℂ)
   have h := iterateComm S X k
   rw [hblock (S X), hblock X, map_smul] at h
   have hh := congrArg (fun Y : Mat D => lam⁻¹ • Y) h
+  change lam⁻¹ • (lam • B (S X)) = lam⁻¹ • (lam • S (B X)) at hh
   simpa only [smul_smul, inv_mul_cancel₀ hlam, one_smul] using hh.symm
 
 theorem singleSiteEigen (S B : Mat D →ₗ[ℂ] Mat D) (R : Mat D)

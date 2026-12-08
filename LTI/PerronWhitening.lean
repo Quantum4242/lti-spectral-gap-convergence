@@ -68,7 +68,12 @@ theorem actualGramLimit (A : d → Mat D) (mu : ℝ) (hmu : 0 < mu)
   have h := LTI.PerronTransferBridge.transferRankOneLimit A ((mu⁻¹ : ℝ) : ℂ) R F hlim
   rw [← hs] at h
   have hc := ((LTI.Transfer.whitenReshuffleContinuous (1 : Mat (D × D))).tendsto _).comp h
-  simpa only [Function.comp_def, Matrix.conjTranspose_one, Matrix.one_mul,
+  change Tendsto (fun n : ℕ => (1 : Mat (D × D)).conjTranspose *
+    LTI.Transfer.reshuffle ((LTI.Transfer.transfer A')^n) * 1) atTop
+    (𝓝 ((1 : Mat (D × D)).conjTranspose *
+      LTI.Transfer.reshuffle (Matrix.of fun (ac : D × D) (bd : D × D) =>
+        R ac.1 ac.2 * endpointCoefficient F bd.1 bd.2) * 1)) at hc
+  simpa only [Matrix.conjTranspose_one, Matrix.one_mul,
     Matrix.mul_one, LTI.Transfer.reshuffleRankOne,
     LTI.Transfer.wordGramPower] using hc
 

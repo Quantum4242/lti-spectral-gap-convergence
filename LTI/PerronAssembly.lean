@@ -84,8 +84,10 @@ theorem limitCoefficientLower (U : Mat D →ₗ[ℂ] Mat D) (R : Mat D)
   have ht : Tendsto (fun n => Matrix.trace (iterate U X n)) atTop (𝓝 (F X)) := by
     have h := (LTI.PerronCompact.traceContinuous.tendsto (F X • R)).comp (hlim X)
     simpa [Function.comp_def, Matrix.trace_smul, htR, smul_eq_mul] using h
-  have hr := Complex.continuous_re.continuousAt.tendsto.comp ht
-  have him := Complex.continuous_im.continuousAt.tendsto.comp ht
+  have hr : Tendsto (fun n => (Matrix.trace (iterate U X n)).re)
+      atTop (𝓝 (F X).re) := (Complex.continuous_re.tendsto (F X)).comp ht
+  have him : Tendsto (fun n => (Matrix.trace (iterate U X n)).im)
+      atTop (𝓝 (F X).im) := (Complex.continuous_im.tendsto (F X)).comp ht
   have him0 : (fun n => (Matrix.trace (iterate U X n)).im) = fun _ => (0 : ℝ) := by
     funext n
     exact ((Complex.nonneg_iff.mp (hpos n).trace_nonneg).2).symm
@@ -120,9 +122,15 @@ theorem injectiveBlockLimit (A : d → Mat D)
   let r := l/lam
   let eta := min (r/2) (1/2)
   have hr : 0 < r := div_pos hl hlam
-  have heta : 0 < eta := lt_min (by dsimp [r]; positivity) (by norm_num)
-  have heta1 : eta < 1 := (min_le_right _ _).trans_lt (by norm_num)
-  have hetar : eta ≤ r := (min_le_left _ _).trans (by linarith)
+  have heta : 0 < eta := by
+    change 0 < min (r/2) (1/2)
+    exact lt_min (by linarith) (by norm_num)
+  have heta1 : eta < 1 := by
+    change min (r/2) (1/2) < 1
+    exact (min_le_right _ _).trans_lt (by norm_num)
+  have hetar : eta ≤ r := by
+    change min (r/2) (1/2) ≤ r
+    exact (min_le_left _ _).trans (by linarith)
   let U : Mat D →ₗ[ℂ] Mat D := ((lam⁻¹ : ℝ) : ℂ) • T
   have hu : U R = R := by
     change ((lam⁻¹ : ℝ) : ℂ) • T R = R

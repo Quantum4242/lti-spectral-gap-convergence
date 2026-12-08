@@ -63,15 +63,19 @@ theorem transferRankOneLimit (A : W → Mat D D) (a : ℂ) (R : Mat D D)
   have h := ((continuous_apply ac.2).comp (continuous_apply ac.1)).tendsto
     (F (Matrix.single bd.1 bd.2 1) • R)
   have ht := h.comp (hlim (Matrix.single bd.1 bd.2 1))
-  simpa only [Function.comp_def, transferEntryFromCP, endpointCoefficient, Matrix.of_apply,
+  change Tendsto (fun n : ℕ =>
+    iterate (a • LTI.PerronMinorization.cpLinear A) (Matrix.single bd.1 bd.2 1) n ac.1 ac.2)
+    atTop (𝓝 ((F (Matrix.single bd.1 bd.2 1) • R) ac.1 ac.2)) at ht
+  simpa only [transferEntryFromCP, endpointCoefficient, Matrix.of_apply,
     Matrix.smul_apply, smul_eq_mul, mul_comm] using ht
 
 theorem rescaleTransfer (A : W → Mat D D) (s : ℝ) :
     LTI.Transfer.transfer (fun w => (s : ℂ) • A w) =
       ((s^2 : ℝ) : ℂ) • LTI.Transfer.transfer A := by
+  have hs : star (s : ℂ) = (s : ℂ) := by simp
   ext ac bd
   simp only [LTI.Transfer.transfer, Matrix.of_apply, Matrix.smul_apply,
-    smul_eq_mul, star_mul, Complex.star_ofReal, Finset.mul_sum, Complex.ofReal_pow]
+    smul_eq_mul, star_mul, hs, Finset.mul_sum, Complex.ofReal_pow]
   apply Finset.sum_congr rfl
   intro w _
   ring

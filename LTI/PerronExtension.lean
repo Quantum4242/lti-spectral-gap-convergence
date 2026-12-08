@@ -21,9 +21,10 @@ theorem gramCross (X : Mat D) (c : ℂ) :
   simp only [gram, Matrix.conjTranspose_add, Matrix.conjTranspose_sub,
     Matrix.conjTranspose_smul, Matrix.conjTranspose_one, Matrix.add_mul,
     Matrix.sub_mul, Matrix.mul_add, Matrix.mul_sub, Matrix.smul_mul,
-    Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one, smul_smul,
-    two_mul, add_smul]
-  abel
+    Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one]
+  ext i j
+  simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
+  ring
 
 theorem fourGramDecomposition (X : Mat D) :
     X = (1/4 : ℂ) • (gram (X+1) - gram (X-1)) +
@@ -115,7 +116,9 @@ theorem iterateAddSteps (U : Mat D →ₗ[ℂ] Mat D) (X : Mat D) (m n : ℕ) :
     iterate U X (m+n) = iterate U (iterate U X m) n := by
   induction n with
   | zero => rfl
-  | succ n ih => simp only [Nat.add_succ, iterate, ih]
+  | succ n ih =>
+      change U (iterate U X (m+n)) = U (iterate U (iterate U X m) n)
+      exact congrArg (fun Z : Mat D => U Z) ih
 
 end LTI.PerronExtension
 
