@@ -320,6 +320,101 @@ theorem noGroundObservableDeviation
 
 end UniqueGroundState
 
+section MatrixBridge
+
+open scoped ComplexOrder MatrixOrder
+
+/-- The concrete positivity used by finite LTI feasibility agrees with
+Mathlib's positive semidefinite predicate. -/
+theorem positiveIffPSD (ρ : Op d n) : Positive ρ ↔ ρ.PosSemidef := by
+  classical
+  constructor
+  · intro h
+    have hh : ρ.IsHermitian := by
+      ext x y
+      simp only [Matrix.conjTranspose_apply]
+      exact (h.1 y x).symm
+    apply Matrix.posSemidef_iff_dotProduct_mulVec.mpr
+    refine ⟨hh, ?_⟩
+    intro v
+    apply RCLike.nonneg_iff.mpr
+    constructor
+    · simpa [dotProduct, Matrix.mulVec, Finset.mul_sum, mul_assoc] using h.2 v
+    · have he := hh.star_dotProduct_mulVec_comm v v
+      have hi := congrArg Complex.im he
+      simp at hi
+      linarith
+  · intro h
+    refine ⟨?_, ?_⟩
+    · intro x y
+      exact (h.isHermitian.apply y x).symm
+    · intro v
+      simpa [dotProduct, Matrix.mulVec, Finset.mul_sum, mul_assoc] using h.re_dotProduct_nonneg v
+
+/-- Pairing in the actual LTI definition is the real trace pairing. -/
+theorem expectationTrace (ρ H : Op d n) :
+    expectation ρ H = (Matrix.trace (ρ * H)).re := by
+  rfl
+
+/-- Positive pairing of unnormalized density and positive observable,
+obtained from a Gram factor and cyclicity of the trace. -/
+theorem expectationPSDNonneg (ρ H : Op d n)
+    (hρ : ρ.PosSemidef) (hH : H.PosSemidef) :
+    0 ≤ expectation ρ H := by
+  obtain ⟨B, hB⟩ :=
+    CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hρ.nonneg
+  rw [expectationTrace, hB, Matrix.star_eq_conjTranspose, Matrix.trace_mul_comm,
+    ← Matrix.mul_assoc]
+  exact (RCLike.nonneg_iff.mp (hH.mul_mul_conjTranspose_same B).trace_nonneg).1
+
+/-- Compress by the complement of a Hermitian support projection. -/
+theorem compressedPositive (ρ P : Op d n) (hρ : Positive ρ)
+    (hP : P.IsHermitian) :
+    Positive ((1-P) * ρ * (1-P)) := by
+  classical
+  apply (positiveIffPSD _).mpr
+  have hX : (1-P).conjTranspose = 1-P := by
+    simp [Matrix.conjTranspose_sub, hP.eq]
+  have hh := ((positiveIffPSD ρ).mp hρ).mul_mul_conjTranspose_same (1-P)
+  rwa [hX] at hh
+
+/-- The projected density has exactly the original energy expectation
+for every local operator annihilating the MPS support on both sides. -/
+theorem compressedExpectation (ρ P H : Op d n)
+    (hL : P * H = 0) (hR : H * P = 0) :
+    expectation ((1-P) * ρ * (1-P)) H = expectation ρ H := by
+  classical
+  rw [expectationTrace, expectationTrace]
+  congr 1
+  calc
+    Matrix.trace ((1-P) * ρ * (1-P) * H) =
+        Matrix.trace (ρ * ((1-P) * H * (1-P))) := by
+      rw [Matrix.mul_assoc (1-P) ρ (1-P), Matrix.mul_assoc (1-P) (ρ * (1-P)) H,
+        Matrix.trace_mul_comm (1-P), Matrix.mul_assoc (ρ * (1-P)) H,
+        Matrix.mul_assoc ρ (1-P), Matrix.mul_assoc ρ ((1-P) * H)]
+    _ = Matrix.trace (ρ * H) := by rw [complementCompression P H hL hR]
+
+/-- An arbitrary normalized positive matrix admits a normalized Gram
+factor, so its entries satisfy the bound used in compact extraction. -/
+theorem normalizedPositiveEntry (ρ : Op d n)
+    (hρ : Positive ρ) (ht : Matrix.trace ρ = 1)
+    (x y : Word d n) : ‖ρ x y‖ ≤ 1 := by
+  have hp := (positiveIffPSD ρ).mp hρ
+  obtain ⟨A, ha⟩ :=
+    CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hp.nonneg
+  let B := A.conjTranspose
+  have hB : ρ = B * B.conjTranspose := by
+    simpa [B, Matrix.star_eq_conjTranspose] using ha
+  have htr : (∑ i : Word d n, ∑ j : Word d n, ‖B i j‖ ^ 2) = 1 := by
+    have hre := congrArg Complex.re ht
+    rw [hB] at hre
+    simpa [Matrix.trace, Matrix.mul_apply, Complex.mul_conj,
+      Complex.normSq_eq_norm_sq] using hre
+  rw [hB]
+  exact normalizedGramEntry B htr x y
+
+end MatrixBridge
+
 end LTI.Chain
 
 #print axioms LTI.Chain.partialTraceLeftPairing
@@ -337,3 +432,10 @@ end LTI.Chain
 
 #print axioms LTI.Chain.noAnomalousMarginals
 #print axioms LTI.Chain.noGroundObservableDeviation
+
+#print axioms LTI.Chain.positiveIffPSD
+#print axioms LTI.Chain.expectationTrace
+#print axioms LTI.Chain.expectationPSDNonneg
+#print axioms LTI.Chain.compressedPositive
+#print axioms LTI.Chain.compressedExpectation
+#print axioms LTI.Chain.normalizedPositiveEntry
