@@ -51,9 +51,10 @@ theorem blockProjection (W : Matrix Y X ℂ) (a : ℝ) (ha : 0 < a)
     exact Matrix.nonsing_inv_mul H hdet
   have hPH : P.conjTranspose=P := by
     change (W * (H⁻¹ * W.conjTranspose)).conjTranspose = W * (H⁻¹ * W.conjTranspose)
+    have hHerm : H.conjTranspose = H := hH.isHermitian.eq
     rw [Matrix.conjTranspose_mul, Matrix.conjTranspose_mul,
       Matrix.conjTranspose_conjTranspose, Matrix.conjTranspose_nonsing_inv,
-      hH.isHermitian.eq, Matrix.mul_assoc]
+      hHerm, Matrix.mul_assoc]
   have hPP : P*P=P := by
     change (W*G)*(W*G)=W*G
     calc

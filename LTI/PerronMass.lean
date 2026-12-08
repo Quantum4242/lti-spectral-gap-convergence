@@ -10,8 +10,8 @@ set_option maxHeartbeats 1000000
 theorem uniformEntryError (G : ℕ → Matrix X X ℂ)
     (hG : Tendsto G atTop (𝓝 (1 : Matrix X X ℂ)))
     (delta : ℝ) (hd : 0 < delta) :
-    ∃ N : ℕ, ∀ n ≥ N, ∀ i j, ‖(G n - 1) i j‖ ≤ delta := by
-  have he (i j : X) : ∀ᶠ n : ℕ in atTop, ‖(G n - 1) i j‖ ≤ delta := by
+    ∃ N : ℕ, ∀ n ≥ N, ∀ i j : X, ‖((G n - 1 : Matrix X X ℂ)) i j‖ ≤ delta := by
+  have he (i j : X) : ∀ᶠ n : ℕ in atTop, ‖((G n - 1 : Matrix X X ℂ)) i j‖ ≤ delta := by
     have ht := (((continuous_apply j).comp (continuous_apply i)).tendsto
       (1 : Matrix X X ℂ)).comp hG
     have hentry : Tendsto (fun n : ℕ => G n i j) atTop
@@ -21,7 +21,7 @@ theorem uniformEntryError (G : ℕ → Matrix X X ℂ)
     refine ⟨N, fun n hn => ?_⟩
     rw [Matrix.sub_apply, ← dist_eq_norm]
     exact (hN n hn).le
-  have hall : ∀ᶠ n : ℕ in atTop, ∀ i j, ‖(G n - 1) i j‖ ≤ delta :=
+  have hall : ∀ᶠ n : ℕ in atTop, ∀ i j : X, ‖((G n - 1 : Matrix X X ℂ)) i j‖ ≤ delta :=
     eventually_all.mpr (fun i => eventually_all.mpr (fun j => he i j))
   exact eventually_atTop.mp hall
 
@@ -55,9 +55,10 @@ theorem massBoundInjective {Y : Type*} [Fintype Y] (W : Matrix Y X ℂ)
     (hb : ∀ v : X → ℂ, a * squaredMass v ≤ squaredMass (Matrix.mulVec W v)) :
     Function.Injective W.mulVecLin := by
   apply LinearMap.ker_eq_bot.mp
-  rw [Submodule.eq_bot_iff]
+  apply le_antisymm _ bot_le
   intro v hv
   have hw : Matrix.mulVec W v = 0 := hv
+  change v = 0
   have hz : squaredMass (Matrix.mulVec W v) = 0 := by
     rw [hw]
     simp [squaredMass]

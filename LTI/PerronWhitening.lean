@@ -104,8 +104,13 @@ theorem coefficientPositive (R Q : Mat D) (r : ℝ) (hr : 0 < r)
   have hc : 0 ≤ (((R a a).re⁻¹ : ℝ) : ℂ) :=
     Complex.nonneg_iff.mpr ⟨by simpa using inv_nonneg.mpr hpos.le, by simp⟩
   have ht := hs.smul hc
-  rw [smul_smul, ha, ← Complex.ofReal_mul, inv_mul_cancel₀ (ne_of_gt hpos),
-    Complex.ofReal_one, one_smul] at ht
+  have hcanc : (((R a a).re⁻¹ : ℝ) : ℂ) * R a a = 1 := by
+    calc
+      _ = (((R a a).re⁻¹ : ℝ) : ℂ) * ((R a a).re : ℂ) :=
+        congrArg (fun z : ℂ => (((R a a).re⁻¹ : ℝ) : ℂ) * z) ha
+      _ = 1 := by
+        rw [← Complex.ofReal_mul, inv_mul_cancel₀ (ne_of_gt hpos), Complex.ofReal_one]
+  rw [smul_smul, hcanc, one_smul] at ht
   exact ht
 
 theorem coefficientStrict (F : Mat D →ₗ[ℂ] ℂ) (eta : ℝ) (heta : 0 < eta)
@@ -126,7 +131,8 @@ theorem coefficientStrict (F : Mat D →ₗ[ℂ] ℂ) (eta : ℝ) (heta : 0 < et
       ext i
       exact hh i
     have hle : ‖y i‖ ^ 2 ≤ ∑ j : D, ‖y j‖ ^ 2 :=
-      Finset.single_le_sum (fun _ _ => sq_nonneg _) (Finset.mem_univ i)
+      Finset.single_le_sum (f := fun j : D => ‖y j‖ ^ 2)
+        (fun _ _ => sq_nonneg _) (Finset.mem_univ i)
     have hn : 0 < ‖y i‖ := norm_pos_iff.mpr hi
     have hs : 0 < ‖y i‖ ^ 2 := by positivity
     exact hs.trans_le hle

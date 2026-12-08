@@ -25,12 +25,33 @@ theorem interiorIntertwine [DecidableEq X] [DecidableEq Y] [DecidableEq I]
   calc
     (interior Y H * exterior K : Mat (Y × I) (X × I)) (y,i) (x,k) =
         H i k * K y x := by
-      simp [interior, exterior, Matrix.mul_apply, Fintype.sum_prod_type,
-        ite_mul, mul_ite]
+      change (∑ z : Y × I, (if y = z.1 then H i z.2 else 0) *
+        (if z.2 = k then K z.1 x else 0)) = _
+      rw [Fintype.sum_prod_type, Finset.sum_eq_single y]
+      · simp only [if_pos rfl]
+        rw [Finset.sum_eq_single k]
+        · simp
+        · intro j _ hj
+          simp [hj]
+        · simp
+      · intro z _ hz
+        simp [Ne.symm hz]
+      · simp
     _ = K y x * H i k := mul_comm _ _
     _ = (exterior K * interior X H : Mat (Y × I) (X × I)) (y,i) (x,k) := by
-      simp [interior, exterior, Matrix.mul_apply, Fintype.sum_prod_type,
-        ite_mul, mul_ite]
+      symm
+      change (∑ z : X × I, (if i = z.2 then K y z.1 else 0) *
+        (if z.1 = x then H z.2 k else 0)) = _
+      rw [Fintype.sum_prod_type, Finset.sum_eq_single x]
+      · simp only [if_pos rfl]
+        rw [Finset.sum_eq_single i]
+        · simp
+        · intro j _ hj
+          simp [Ne.symm hj]
+        · simp
+      · intro z _ hz
+        simp [hz]
+      · simp
 
 def massOperator (K : J → Mat Y X) : Mat X X :=
   ∑ j : J, (K j).conjTranspose * K j
@@ -154,7 +175,7 @@ theorem quadraticEntryBound (E : Mat X X) (v : X → ℂ) (δ : ℝ)
       ring
 
 theorem gramCloseMass [DecidableEq X] (M : Mat Y X) (δ : ℝ)
-    (hδ : 0 ≤ δ) (hM : ∀ i j, ‖(M.conjTranspose * M - 1) i j‖ ≤ δ)
+    (hδ : 0 ≤ δ) (hM : ∀ i j : X, ‖((M.conjTranspose * M - 1 : Mat X X)) i j‖ ≤ δ)
     (v : X → ℂ) :
     (1 - δ * (Fintype.card X : ℝ)^2) * squaredMass v ≤
         squaredMass (Matrix.mulVec M v) ∧
