@@ -46,7 +46,13 @@ theorem fourSumFactor (f : P → D → D → ℂ) (g : Q → D → D → ℂ) :
       apply Finset.sum_congr rfl
       intro u _
       rw [Finset.sum_comm]
-    _ = _ := by simp only [Finset.sum_mul, Finset.mul_sum]
+    _ = _ := by
+      apply Finset.sum_congr rfl
+      intro u _
+      apply Finset.sum_congr rfl
+      intro v _
+      rw [Finset.sum_mul]
+      simp only [Finset.mul_sum]
 
 theorem transferConcat (A : Tensor P D) (B : Tensor Q D) :
     transfer (concat A B) = transfer A * transfer B := by
@@ -58,16 +64,32 @@ theorem transferConcat (A : Tensor P D) (B : Tensor Q D) :
           (star (A p ac.1 u) * A p ac.2 v) *
           (star (B q u bd.1) * B q v bd.2) := by
     simp only [Matrix.mul_apply, star_sum, star_mul, Finset.sum_mul, Finset.mul_sum]
+    rw [Finset.sum_comm]
     apply Finset.sum_congr rfl
     intro u _
     apply Finset.sum_congr rfl
     intro v _
     ring
-  change (∑ pq : P × Q, star ((A pq.1 * B pq.2) ac.1 bd.1) *
-    (A pq.1 * B pq.2) ac.2 bd.2) = _
-  simp only [Fintype.sum_prod_type, hterm, Matrix.mul_apply, transfer, Matrix.of_apply]
-  exact fourSumFactor (fun p u v => star (A p ac.1 u) * A p ac.2 v)
-    (fun q u v => star (B q u bd.1) * B q v bd.2)
+  calc
+    transfer (concat A B) ac bd =
+        ∑ p : P, ∑ q : Q,
+          star ((A p * B q) ac.1 bd.1) * (A p * B q) ac.2 bd.2 := by
+      simp only [transfer, concat, Matrix.of_apply, Fintype.sum_prod_type]
+    _ = ∑ p : P, ∑ q : Q, ∑ u : D, ∑ v : D,
+          (star (A p ac.1 u) * A p ac.2 v) *
+          (star (B q u bd.1) * B q v bd.2) := by
+      apply Finset.sum_congr rfl
+      intro p _
+      apply Finset.sum_congr rfl
+      intro q _
+      exact hterm p q
+    _ = ∑ u : D, ∑ v : D,
+          (∑ p : P, star (A p ac.1 u) * A p ac.2 v) *
+          (∑ q : Q, star (B q u bd.1) * B q v bd.2) :=
+      fourSumFactor (fun p u v => star (A p ac.1 u) * A p ac.2 v)
+        (fun q u v => star (B q u bd.1) * B q v bd.2)
+    _ = (transfer A * transfer B) ac bd := by
+      simp only [Matrix.mul_apply, Fintype.sum_prod_type, transfer, Matrix.of_apply]
 
 theorem transferReindex (e : Q ≃ P) (A : Tensor P D) :
     transfer (fun q : Q => A (e q)) = transfer A := by
@@ -114,6 +136,79 @@ theorem wordGramPower [DecidableEq D] (A : Tensor d D) (n : ℕ) :
       reshuffle ((transfer A)^n) := by
   rw [gramReshuffle, transferWordPower]
 
+/-- The reshuffling of a rank-one transfer limit is an endpoint product. -/
+def endpointProduct (L R : Matrix D D ℂ) : Matrix (Pair D) (Pair D) ℂ :=
+  Matrix.of fun ab cd => L ab.1 cd.1 * R ab.2 cd.2
+
+theorem reshuffleRankOne (L R : Matrix D D ℂ) :
+    reshuffle (Matrix.of fun (ac : Pair D) (bd : Pair D) => L ac.1 ac.2 * R bd.1 bd.2) =
+      endpointProduct L R := by
+  rfl
+
+theorem endpointProductMul (A B C E : Matrix D D ℂ) :
+    endpointProduct A B * endpointProduct C E = endpointProduct (A*C) (B*E) := by
+  ext ab cd
+  simp only [endpointProduct, Matrix.mul_apply, Matrix.of_apply, Fintype.sum_prod_type]
+  rw [Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro u _
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro v _
+  ring
+
+theorem endpointProductAdjoint (A B : Matrix D D ℂ) :
+    (endpointProduct A B).conjTranspose = endpointProduct A.conjTranspose B.conjTranspose := by
+  ext ab cd
+  simp [endpointProduct, star_mul, mul_comm]
+
+theorem endpointProductOne [DecidableEq D] :
+    endpointProduct (1 : Matrix D D ℂ) 1 = (1 : Matrix (Pair D) (Pair D) ℂ) := by
+  ext ab cd
+  rcases ab with ⟨a,b⟩
+  rcases cd with ⟨c,e⟩
+  by_cases h₁ : a = c <;> by_cases h₂ : b = e <;>
+    simp [endpointProduct, Matrix.one_apply, Prod.mk.injEq, h₁, h₂]
+
+theorem whitenProduct [DecidableEq D] (L R TL TR : Matrix D D ℂ)
+    (hL : TL.conjTranspose * L * TL = 1)
+    (hR : TR.conjTranspose * R * TR = 1) :
+    (endpointProduct TL TR).conjTranspose * endpointProduct L R * endpointProduct TL TR = 1 := by
+  rw [endpointProductAdjoint, endpointProductMul, endpointProductMul, hL, hR,
+    endpointProductOne]
+
+section Limit
+open Filter
+open scoped Topology
+
+theorem whitenReshuffleContinuous (T : Matrix (Pair D) (Pair D) ℂ) :
+    Continuous (fun E : Matrix (Pair D) (Pair D) ℂ =>
+      T.conjTranspose * reshuffle E * T) := by
+  apply continuous_pi
+  intro i
+  apply continuous_pi
+  intro j
+  simp only [Matrix.mul_apply, reshuffle, Matrix.of_apply]
+  fun_prop
+
+/-- Conditional on the primitive transfer limit and endpoint whiteners. -/
+theorem whitenedGramLimit [DecidableEq D] (A : Tensor d D)
+    (L R TL TR : Matrix D D ℂ)
+    (hL : TL.conjTranspose * L * TL = 1)
+    (hR : TR.conjTranspose * R * TR = 1)
+    (hlim : Tendsto (fun n : ℕ => (transfer A)^n) atTop
+      (𝓝 (Matrix.of fun (ac : Pair D) (bd : Pair D) => L ac.1 ac.2 * R bd.1 bd.2))) :
+    Tendsto (fun n : ℕ =>
+      (endpointProduct TL TR).conjTranspose *
+        ((block (wordTensor A n)).conjTranspose * block (wordTensor A n)) *
+        endpointProduct TL TR) atTop (𝓝 (1 : Matrix (Pair D) (Pair D) ℂ)) := by
+  let T := endpointProduct TL TR
+  have hh := ((whitenReshuffleContinuous T).tendsto _).comp hlim
+  simpa only [Function.comp_def, reshuffleRankOne, T, whitenProduct L R TL TR hL hR,
+    wordGramPower] using hh
+
+end Limit
+
 end LTI.Transfer
 
 #print axioms LTI.Transfer.gramReshuffle
@@ -125,3 +220,11 @@ end LTI.Transfer
 #print axioms LTI.Transfer.transferWordSucc
 #print axioms LTI.Transfer.transferWordPower
 #print axioms LTI.Transfer.wordGramPower
+
+#print axioms LTI.Transfer.reshuffleRankOne
+#print axioms LTI.Transfer.endpointProductMul
+#print axioms LTI.Transfer.endpointProductAdjoint
+#print axioms LTI.Transfer.endpointProductOne
+#print axioms LTI.Transfer.whitenProduct
+#print axioms LTI.Transfer.whitenReshuffleContinuous
+#print axioms LTI.Transfer.whitenedGramLimit
