@@ -175,15 +175,15 @@ theorem firstMomentBootstrap (A : Tensor d D) (h : Mat (d × d) (d × d))
     exact h
   have hupper : ∀ᶠ r in atTop, energy (channel (rawK A b r) Rho) (sewnHamiltonian h m s r)≤br r*E+M*br r*e := by
     filter_upwards [hB] with r hr'
-    have h := (LTI.PhysicalSewingInstance.channelBounds A h hp hc hh m s r x y Rho R (hr.submatrix _) L
+    have hbound := (LTI.PhysicalSewingInstance.channelBounds A h hp hc hh m s r x y Rho R (hr.submatrix _) L
       (lr r) (ur r) e hr'.1 hr'.2.1 hr'.2.2 he).2.1
     have hi := LTI.SewingCollar.reindexEnergy (oldOdd m s) rho (oldInterior h m s)
     rw [LTI.PhysicalSewnAction.oldInteriorReindex] at hi
     change energy (channel (rawK A b r) Rho) (sewnHamiltonian h m s r) ≤
       br r*energy (rho.submatrix (oldOdd m s) (oldOdd m s))
-        (interior (Word d m × Word d m) (innerOperator h s))+M*br r*e at h
-    rw [hi] at h
-    exact h
+        (interior (Word d m × Word d m) (innerOperator h s))+M*br r*e at hbound
+    rw [hi] at hbound
+    exact hbound
   have hRay := LTI.PhysicalSewnMomentLimit.actualBranchMomentRayleigh h hp ω hω (m+s+1) (oldOdd m s)
     b.W b.G b.p b.eta b.beta b.T b.R b.L C hg hC.2.1 hC.2.2.1 hC.2.2.2
   have hLo := le_of_tendsto_of_tendsto (ha.mul_const X) hlimC hlower

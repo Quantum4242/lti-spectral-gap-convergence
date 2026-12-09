@@ -193,12 +193,19 @@ theorem channelBounds (A : Tensor d D) (h : Mat (d × d) (d × d))
       (by have := Finset.mem_range.mp hj; omega))
   have hseam := LTI.PhysicalSeamBounds.physicalSeamCap (J := Word d (2*s+1)) h hp hc m (r+2) (by omega)
   dsimp only at hseam
-  let T := Output (Word d m) (Word d (r+2)) (Word d 1) (Word d (2*s+1))
-  let H : Mat T T := LTI.SewnBoundary.cycleLift (I := Word d (2*s+1))
-    (LTI.PhysicalSeamBounds.seamOperator h m (r+2))
-  have hcap' : H≤((2*(m:ℝ)+2 : ℝ):ℂ) • (1 : Mat T T) := by
+  -- Keep the concrete index type visible to the typeclass synthesizer.
+  -- The only discrepancy is the DecidableEq instance in the unit matrix.
+  let H : Mat (Output (Word d m) (Word d (r+2)) (Word d 1) (Word d (2*s+1)))
+      (Output (Word d m) (Word d (r+2)) (Word d 1) (Word d (2*s+1))) :=
+    LTI.SewnBoundary.cycleLift (I := Word d (2*s+1))
+      (LTI.PhysicalSeamBounds.seamOperator h m (r+2))
+  have hcap' : H≤((2*(m:ℝ)+2 : ℝ):ℂ) •
+      (1 : Mat (Output (Word d m) (Word d (r+2)) (Word d 1) (Word d (2*s+1)))
+        (Output (Word d m) (Word d (r+2)) (Word d 1) (Word d (2*s+1)))) := by
     convert hseam.2.1 using 1 <;> (ext i j; by_cases hij : i=j <;> simp [Matrix.one_apply,hij])
-  have hsq' : H*H≤(((2*(m:ℝ)+2)^2 : ℝ):ℂ) • (1 : Mat T T) := by
+  have hsq' : H*H≤(((2*(m:ℝ)+2)^2 : ℝ):ℂ) •
+      (1 : Mat (Output (Word d m) (Word d (r+2)) (Word d 1) (Word d (2*s+1)))
+        (Output (Word d m) (Word d (r+2)) (Word d 1) (Word d (2*s+1)))) := by
     convert hseam.2.2 using 1 <;> (ext i j; by_cases hij : i=j <;> simp [Matrix.one_apply,hij])
   exact LTI.ActualSewingBounds.actualBufferedBounds (I := Word d (2*s+1))
     (wordTensor A m) (wordTensor A (r+2)) (wordTensor A 1)
