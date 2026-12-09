@@ -20,7 +20,7 @@ theorem localScale {S T : Type*} [Fintype S] [Fintype T] [DecidableEq S] [Decida
 
 theorem complexCenteredUniform (h : Mat (d × d)) (hp : h.PosSemidef)
     (ω : CenteredFamily d) (hu : ∀ F : CenteredFamily d, InfiniteFF h F → F=ω)
-    (m : ℕ) (A : Op d (2*m+1)) (hA : Matrix.trace ((ω m : Op d (2*m+1))*A)=0)
+    (m : ℕ) (A : Op d (2*m+1)) (hA : Matrix.trace (Matrix.of (ω m)*A)=0)
     (ε : ℝ) (he : 0 < ε) :
     ∃ K : ℕ, m≤K ∧ ∀ (N : ℕ) [NeZero N], 2*K+1≤N → (hl : 2*m+1≤N) →
       ∀ (ht : (1 : ZMod N)≠0) (i : ZMod N) (v : Config (ZMod N) d → ℂ),
@@ -36,10 +36,10 @@ theorem complexCenteredUniform (h : Mat (d × d)) (hp : h.PosSemidef)
   have hr := h1 N (by dsimp [K] at hN; omega) hl ht i v hv hz
   have hi := h2 N (by dsimp [K] at hN; omega) hl ht i v hv hz
   have hr0 : expectation (ω m) A=0 := by
-    change (Matrix.trace ((ω m : Op d (2*m+1))*A)).re=0
+    change (Matrix.trace (Matrix.of (ω m)*A)).re=0
     rw [hA,Complex.zero_re]
   have hi0 : expectation (ω m) ((-Complex.I) • A)=0 := by
-    change (Matrix.trace ((ω m : Op d (2*m+1))*((-Complex.I) • A))).re=0
+    change (Matrix.trace (Matrix.of (ω m)*((-Complex.I) • A))).re=0
     rw [Matrix.mul_smul,Matrix.trace_smul,hA,smul_zero,Complex.zero_re]
   rw [hr0,sub_zero] at hr
   rw [hi0,sub_zero,localScale,LTI.PhysicalRayleighBridge.scaleObservable] at hi
@@ -49,7 +49,7 @@ theorem complexCenteredUniform (h : Mat (d × d)) (hp : h.PosSemidef)
 
 theorem centeredDiagonalAll (h : Mat (d × d)) (hp : h.PosSemidef)
     (ω : CenteredFamily d) (hu : ∀ F : CenteredFamily d, InfiniteFF h F → F=ω)
-    (m : ℕ) (A : Op d (2*m+1)) (hA : Matrix.trace ((ω m : Op d (2*m+1))*A)=0)
+    (m : ℕ) (A : Op d (2*m+1)) (hA : Matrix.trace (Matrix.of (ω m)*A)=0)
     (ε : ℝ) (he : 0 < ε) :
     ∃ K : ℕ, m≤K ∧ ∀ (N : ℕ) [NeZero N], 2*K+1≤N → (hl : 2*m+1≤N) →
       ∀ (ht : (1 : ZMod N)≠0) (i : ZMod N) (v : Config (ZMod N) d → ℂ),
@@ -98,7 +98,7 @@ theorem uniformExcitationMoments (h : Mat (d × d)) (hp : h.PosSemidef)
 
 theorem finiteRayleighUpper (h : Mat (d × d)) (hp : h.PosSemidef)
     (ω : CenteredFamily d) (hu : ∀ F : CenteredFamily d, InfiniteFF h F → F=ω)
-    (m : ℕ) (A : Op d (2*m+1)) (hA : Matrix.trace ((ω m : Op d (2*m+1))*A)=0)
+    (m : ℕ) (A : Op d (2*m+1)) (hA : Matrix.trace (Matrix.of (ω m)*A)=0)
     (V E : ℝ) (hV : V=expectation (ω m) (A.conjTranspose*A))
     (hE : E=expectation (ω (m+1)) ((collarA (2*m+1) A).conjTranspose*collarH h (2*m+1)*collarA (2*m+1) A))
     (hv : 0<V) (he : 0≤E) (ε : ℝ) (hε : 0<ε) :
@@ -145,7 +145,7 @@ theorem finiteRayleighUpper (h : Mat (d × d)) (hp : h.PosSemidef)
   exact le_of_mul_le_mul_right (hh.trans htarget) hv'
 
 abbrev LocalTest (ω : CenteredFamily d) :=
-  Σ m : ℕ, { A : Op d (2*m+1) // Matrix.trace ((ω m : Op d (2*m+1))*A)=0 }
+  Σ m : ℕ, { A : Op d (2*m+1) // Matrix.trace (Matrix.of (ω m)*A)=0 }
 
 noncomputable def testMass (ω : CenteredFamily d) (t : LocalTest ω) : ℝ :=
   expectation (ω t.1) (t.2.val.conjTranspose*t.2.val)

@@ -15,7 +15,7 @@ open LTI.IntervalGeometry (intervalLift intervalSites intervalUniform)
 open LTI.ParentHamiltonian (parentTerm parentHamiltonian)
 open LTI.Kraus (energy energyMono energyScale)
 variable {d : Type*} [Fintype d] [DecidableEq d]
-set_option maxHeartbeats 3000000
+set_option maxHeartbeats 6000000
 
 /-- Odd-volume comparison, as supplied by relativeComparisonFromSewing. -/
 def OddComparison (h : Matrix (d × d) (d × d) ℂ) (k : ℕ)
@@ -80,7 +80,7 @@ theorem allLengthRelative (h : Matrix (d × d) (d × d) ℂ) (k N0 : ℕ)
     exact relativeOnEven h k N0 q C hrel N j (by omega) (by omega) (by omega) hj rho hr hti
 
 /-- Physical coordinates of the recursively defined parent term. -/
-theorem parentTermInterval {k : ℕ} (q : Op d (k+1)) (s j : ℕ) (hj : j≤s) :
+theorem parentTermInterval {k : ℕ} (q : Op d (k+1)) (s j : ℕ) (hj : j ≤ s) :
     parentTerm q s j=intervalLift (k+s+1) (k+1) j (by omega) q := by
   induction s generalizing j with
   | zero =>
@@ -135,7 +135,8 @@ theorem windowParentEnergy (h : Matrix (d × d) (d × d) ℂ) (k N0 : ℕ)
       apply Finset.sum_le_sum
       intro i _
       change expectation rho (intervalLift (n+1) (2*k+s+1) j hj (parentTerm q s i.val))≤C*E
-      rw [parentTermInterval q s i.val (by omega),nestedInterval]
+      have hi : i.val ≤ s := by have := i.isLt; omega
+      rw [parentTermInterval q s i.val hi,nestedInterval]
       exact allLengthRelative h k N0 q C hrel n (j+i.val) hN (by omega) h1
         (by omega) rho hr hti
     _ = _ := by simp [E,Finset.sum_const,nsmul_eq_mul,mul_assoc]
@@ -157,12 +158,17 @@ theorem windowDefectEnergy (h : Matrix (d × d) (d × d) ℂ) (k N0 : ℕ)
   rw [energyScale] at hb
   change g*expectation rho (intervalLift (n+1) (2*k+s+1) j hj (1-P))≤
     expectation rho (intervalLift (n+1) (2*k+s+1) j hj (parentHamiltonian q s)) at hb
-  have h := hb.trans (windowParentEnergy h k N0 q C hrel n s j hN h1 hj rho hr hti)
+  let x : ℝ := expectation rho (intervalLift (n+1) (2*k+s+1) j hj (1-P))
+  let y : ℝ := expectation rho (LTI.Chain.bond h (n+1) 0)
+  let z : ℝ := (s+1 : ℝ)*C
+  have hbound : g*x ≤ z*y := hb.trans
+    (windowParentEnergy h k N0 q C hrel n s j hN h1 hj rho hr hti)
+  change x ≤ (z/g)*y
+  have hmul : x*g ≤ z*y := (mul_comm x g).le.trans hbound
+  have hdiv : x ≤ z*y/g := (le_div_iff₀ hg).mpr hmul
   calc
-    _ ≤ ((s+1 : ℝ)*C*expectation rho (LTI.Chain.bond h (n+1) 0))/g := by
-      apply (le_div_iff₀ hg).mpr
-      simpa only [mul_comm] using h
-    _ = _ := by ring
+    x ≤ z*y/g := hdiv
+    _ = z/g*y := by ring
 
 /-- Both endpoint contributions of a normalized feasible density are
 bounded by the same fixed-window constant. This is the physical estimate
