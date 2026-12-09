@@ -193,6 +193,13 @@ theorem channelBounds (A : Tensor d D) (h : Mat (d × d) (d × d))
       (by have := Finset.mem_range.mp hj; omega))
   have hseam := LTI.PhysicalSeamBounds.physicalSeamCap (J := Word d (2*s+1)) h hp hc m (r+2) (by omega)
   dsimp only at hseam
+  let T := Output (Word d m) (Word d (r+2)) (Word d 1) (Word d (2*s+1))
+  let H : Mat T T := LTI.SewnBoundary.cycleLift (I := Word d (2*s+1))
+    (LTI.PhysicalSeamBounds.seamOperator h m (r+2))
+  have hcap' : H≤((2*(m:ℝ)+2 : ℝ):ℂ) • (1 : Mat T T) := by
+    convert hseam.2.1 using 1 <;> (ext i j; by_cases hij : i=j <;> simp [Matrix.one_apply,hij])
+  have hsq' : H*H≤(((2*(m:ℝ)+2)^2 : ℝ):ℂ) • (1 : Mat T T) := by
+    convert hseam.2.2 using 1 <;> (ext i j; by_cases hij : i=j <;> simp [Matrix.one_apply,hij])
   exact LTI.ActualSewingBounds.actualBufferedBounds (I := Word d (2*s+1))
     (wordTensor A m) (wordTensor A (r+2)) (wordTensor A 1)
     x.TL x.TR x.SL x.SR x.leftInv x.rightInv x.leftInv' x.rightInv'
@@ -203,7 +210,7 @@ theorem channelBounds (A : Tensor d D) (h : Mat (d × d) (d × d))
     (LTI.PhysicalSeamBounds.seamOperatorPositive h hp m (r+2) (by omega))
     (LTI.PhysicalSeamBounds.seamAnnihilates A h hh m (r+2) (by omega))
     (bufferHamiltonian h r) hC.isHermitian (LTI.PhysicalSewnAction.bufferHamiltonianKills A h hh r)
-    (2*(m:ℝ)+2) e (by positivity) he hseam.2.1 hseam.2.2
+    (2*(m:ℝ)+2) e (by positivity) he hcap' hsq'
 
 /-- The untouched interior gives a lower first-moment bound for any
 positive observable, in particular the complement of the actual MPS
