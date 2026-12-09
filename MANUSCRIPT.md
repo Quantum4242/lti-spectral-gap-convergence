@@ -146,7 +146,7 @@ K_*^{(r)}v=((I-P)v)\otimes V_{r+2}e_{11}.
 \tag{7}
 $$
 
-All output factors are placed in ring order. Product Gram bounds, the inverse on $P$, the reset mass identity and the orthogonal complement give constants $0<a\le b<\infty$, depending only on $m$ and the tensor, such that for all sufficiently large $r$,
+All output factors are placed in ring order. Explicitly, input virtual columns ordered as ((a,d),(b,c)) carry coefficients W_m(ℓ,ab) W_m(t,cd), and output columns ordered as (((a,d),(e,f)),(b,c)) carry coefficients W_m(ℓ,ab) W_m(t,cd) W_{r+2}(z,ef), where ℓ,t,z are the endpoint and buffer physical words. The formulas apply with V in place of W before whitening. The inner-pair inverse gauge is ordered as T_R^{-1} ⊗ T_L^{-1}, and cancels its corresponding output factors; the outer and buffer factors act by T ⊗ T on the reset vector. This matches PhysicalSewing.inputOrder, outputOrder and SewingGauge.actualReset. Product Gram bounds, the inverse on $P$, the reset mass identity and the orthogonal complement give constants $0<a\le b<\infty$, depending only on $m$ and the tensor, such that for all sufficiently large $r$,
 
 $$
 aI\preceq\sum_\nu (K_\nu^{(r)})^\dagger K_\nu^{(r)}\preceq bI.
@@ -307,10 +307,14 @@ The original literature asks about a broader class of frustration-free spin syst
 
 A targeted literature screen on 9 December 2026 retrieved the original open question and catalogue statement, and distinguished the different finite-system NPA hierarchy of [5]. It did not identify a prior proof of this exact LTI thermodynamic convergence statement. This is not exhaustive and does not establish priority. Independent review should include the state-class correspondence, the exact SDP normalization and cutoff, the reset gauge and cyclic ordering, the fixed-operator representation, and the order of limits. All quantitative extensions remain outside the release scope.
 
+## AI assistance
+
+This work was researched with the assistance of Codex.
+
 ## References
 
 1. K. S. Rai, I. Kull, P. Emonts, J. Tura, N. Schuch, F. Baccari, *A Hierarchy of Spectral Gap Certificates for Frustration-Free Spin Systems*, Quantum **10**, 2065 (2026). [DOI](https://doi.org/10.22331/q-2026-04-13-2065); [arXiv:2411.03680v3](https://arxiv.org/html/2411.03680v3).
 2. D. Pérez-García, F. Verstraete, M. M. Wolf, J. I. Cirac, *Matrix Product State Representations*, Quantum Information and Computation **7**, 401–430 (2007). [arXiv:quant-ph/0608197](https://arxiv.org/abs/quant-ph/0608197).
 3. J. I. Cirac, D. Pérez-García, N. Schuch, F. Verstraete, *Matrix product states and projected entangled pair states: Concepts, symmetries, theorems*, Rev. Mod. Phys. **93**, 045003 (2021), especially the parent-Hamiltonian and transfer-matrix discussion. [DOI](https://doi.org/10.1103/RevModPhys.93.045003).
 4. Physics Open Problems, catalogue #058, *Completeness of the local translation-invariant spectral-gap SDP in one dimension*, [pinned problem statement](https://github.com/jgmcm/problems/blob/6eea3514ab25dc2c3f19bc7bebbd80aef7066ce4/catalogue/problems/058_lti_sdp_gap_hierarchy_completeness.txt), provisional status check 20 July 2026.
-5. S. Rao, *A convergent hierarchy of spectral gap certificates for qubit Hamiltonians*, [arXiv:2510.08427v2](https://arxiv.org/abs/2510.08427v2) (related finite-system hierarchy).
+5. S. Rao, *A convergent hierarchy of spectral gap certificates for qubit Hamiltonians*, [arXiv:2510.08427v2](https://arxiv.org/abs/2510.08427v2) (first posted 9 October 2025; revised 2 October 2026; related finite-system hierarchy).
