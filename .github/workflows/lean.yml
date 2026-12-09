@@ -47,10 +47,10 @@ jobs:
               print('digest=' + h.hexdigest(), file=out)
           PY
       # Cache only a successfully compiled and strictly audited prefix.
-      # Manual dispatch deliberately ignores this project cache.
+      # Manual dispatch and an explicit [clean-audit] push ignore this project cache.
       - name: Restore verified project prefix
         id: prefix_cache
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && !contains(github.event.head_commit.message, '[clean-audit]')
         uses: actions/cache/restore@v4
         with:
           path: |
@@ -91,7 +91,7 @@ jobs:
               assert set(report.replace(',', ' ').split()) <= {'propext', 'Classical.choice', 'Quot.sound'}, (name, report)
           PY
       - name: Save verified project prefix
-        if: github.event_name == 'push' && steps.prefix_cache.outputs.cache-hit != 'true'
+        if: github.event_name == 'push' && !contains(github.event.head_commit.message, '[clean-audit]') && steps.prefix_cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: |
