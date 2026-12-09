@@ -29,8 +29,9 @@ theorem bufferMassSequence (A : Tensor d D) (T : Mat (Pair D) (Pair D))
       ∀ᶠ r in atTop, 0≤lr r ∧ 0≤ur r ∧ ∀ v,
         lr r*squaredMass v ≤ squaredMass ((blockMatrix (wordTensor A (r+2))*T).mulVec v) ∧
         squaredMass ((blockMatrix (wordTensor A (r+2))*T).mulVec v)≤ur r*squaredMass v := by
-  let W := fun r : ℕ => blockMatrix (wordTensor A (r+2))*T
-  let δ : ℕ → ℝ := fun r => ∑ i : Pair D, ∑ j : Pair D, ‖((W r).conjTranspose*W r-1) i j‖
+  let W : (r : ℕ) → Mat (Word d (r+2)) (Pair D) :=
+    fun r => blockMatrix (wordTensor A (r+2))*T
+  let δ : ℕ → ℝ := fun r => ∑ i : Pair D, ∑ j : Pair D, ‖((W r).conjTranspose * W r - 1 : Mat (Pair D) (Pair D)) i j‖
   let c : ℝ := (Fintype.card (Pair D) : ℝ)^2
   have hshift : Tendsto (fun r : ℕ => r+2) atTop atTop := by
     apply tendsto_atTop.mpr
@@ -38,12 +39,12 @@ theorem bufferMassSequence (A : Tensor d D) (T : Mat (Pair D) (Pair D))
     filter_upwards [eventually_ge_atTop n] with r hr
     omega
   have hg : Tendsto (fun r => (W r).conjTranspose*W r) atTop (𝓝 (1 : Mat (Pair D) (Pair D))) := hW.comp hshift
-  have hentry (i j : Pair D) : Continuous (fun H : Mat (Pair D) (Pair D) => ‖(H-1) i j‖) := by
+  have hentry (i j : Pair D) : Continuous (fun H : Mat (Pair D) (Pair D) => ‖(H - 1 : Mat (Pair D) (Pair D)) i j‖) := by
     change Continuous (fun H : Mat (Pair D) (Pair D) => ‖H i j-(1 : Mat (Pair D) (Pair D)) i j‖)
     have hcoord : Continuous (fun H : Mat (Pair D) (Pair D) => H i j) :=
       (continuous_apply j).comp (continuous_apply i)
     exact (hcoord.sub continuous_const).norm
-  have hcont : Continuous (fun H : Mat (Pair D) (Pair D) => ∑ i : Pair D, ∑ j : Pair D, ‖(H-1) i j‖) := by
+  have hcont : Continuous (fun H : Mat (Pair D) (Pair D) => ∑ i : Pair D, ∑ j : Pair D, ‖(H - 1 : Mat (Pair D) (Pair D)) i j‖) := by
     first
     | exact continuous_finset_sum _ (fun i _ => continuous_finset_sum _ (fun j _ => hentry i j))
     | exact continuous_finsetSum _ (fun i _ => continuous_finsetSum _ (fun j _ => hentry i j))
@@ -64,14 +65,14 @@ theorem bufferMassSequence (A : Tensor d D) (T : Mat (Pair D) (Pair D))
   refine ⟨hl'.le,hu'.le,?_⟩
   intro v
   have hd : 0≤δ r := by dsimp [δ]; positivity
-  have he (i j : Pair D) : ‖((W r).conjTranspose*W r-1) i j‖≤δ r := by
+  have he (i j : Pair D) : ‖((W r).conjTranspose * W r - 1 : Mat (Pair D) (Pair D)) i j‖≤δ r := by
     dsimp only [δ]
     calc
-      _ ≤ ∑ k : Pair D, ‖((W r).conjTranspose*W r-1) i k‖ :=
-        Finset.single_le_sum (f := fun k : Pair D => ‖((W r).conjTranspose*W r-1) i k‖)
+      _ ≤ ∑ k : Pair D, ‖((W r).conjTranspose * W r - 1 : Mat (Pair D) (Pair D)) i k‖ :=
+        Finset.single_le_sum (f := fun k : Pair D => ‖((W r).conjTranspose * W r - 1 : Mat (Pair D) (Pair D)) i k‖)
           (fun k _ => norm_nonneg _) (Finset.mem_univ j)
       _ ≤ _ := Finset.single_le_sum
-        (f := fun k : Pair D => ∑ a : Pair D, ‖((W r).conjTranspose*W r-1) k a‖)
+        (f := fun k : Pair D => ∑ a : Pair D, ‖((W r).conjTranspose * W r - 1 : Mat (Pair D) (Pair D)) k a‖)
         (fun k _ => Finset.sum_nonneg (fun a _ => norm_nonneg _)) (Finset.mem_univ i)
   exact LTI.Intertwine.gramCloseMass (W r) (δ r) hd he v
 
@@ -142,7 +143,7 @@ theorem positiveLowerFromData (A : Tensor d D) (h : Mat (d × d) (d × d))
     subst n
     intro rho hr
     have hfixed := LTI.PhysicalLowerAssembly.fixedSDPBound A h hp hc hcap hh ω hω hg
-      k (t i) s N0 hk hN q C hC.le hrel (x i) (y i) rho hr (hinj _ (by dsimp [M]; omega))
+      k (t i) s N0 hk hN q C hC.le hrel (x i) (y i) rho hr (hinj _ (by omega))
       (hlim (M i+s+2)) lr ur hlr hur (hB i)
     have hL : 2*(M i+s+1)-2*M i=2*s+2 := by omega
     have hLc : ((2*(M i+s+1)-2*M i : ℕ) : ℝ)=(2*s+2:ℝ) := by
@@ -209,7 +210,8 @@ theorem normalizedPositiveLower (A : Tensor d D) (h : Mat (d × d) (d × d))
       intro n
       filter_upwards [eventually_ge_atTop n] with i hi
       omega
-    simpa [ε,Function.comp_def,Nat.cast_add,add_assoc] using h.comp hs
+    simpa [ε,Function.comp_def,Nat.cast_add,add_assoc,
+      show (1:ℝ)+1=2 by norm_num] using h.comp hs
   obtain ⟨t,_,ht⟩ := LTI.WhitenedMassSchedule.chooseBlockLengths
     (fun n => blockMatrix (wordTensor A n)*T) hW ε hε k
   obtain ⟨eta,c,hc',heta,hreset⟩ := LTI.SewingGauge.actualReset TL TR SL SR hL hR
