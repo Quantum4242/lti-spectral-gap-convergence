@@ -193,21 +193,10 @@ theorem channelBounds (A : Tensor d D) (h : Mat (d × d) (d × d))
       (by have := Finset.mem_range.mp hj; omega))
   have hseam := LTI.PhysicalSeamBounds.physicalSeamCap (J := Word d (2*s+1)) h hp hc m (r+2) (by omega)
   dsimp only at hseam
-  -- Keep the concrete index type visible to the typeclass synthesizer.
-  -- The only discrepancy is the DecidableEq instance in the unit matrix.
-  let H : Mat (Output (Word d m) (Word d (r+2)) (Word d 1) (Word d (2*s+1)))
-      (Output (Word d m) (Word d (r+2)) (Word d 1) (Word d (2*s+1))) :=
-    LTI.SewnBoundary.cycleLift (I := Word d (2*s+1))
-      (LTI.PhysicalSeamBounds.seamOperator h m (r+2))
-  have hcap' : H≤((2*(m:ℝ)+2 : ℝ):ℂ) •
-      (1 : Mat (Output (Word d m) (Word d (r+2)) (Word d 1) (Word d (2*s+1)))
-        (Output (Word d m) (Word d (r+2)) (Word d 1) (Word d (2*s+1)))) := by
-    convert hseam.2.1 using 1 <;> (ext i j; by_cases hij : i=j <;> simp [Matrix.one_apply,hij])
-  have hsq' : H*H≤(((2*(m:ℝ)+2)^2 : ℝ):ℂ) •
-      (1 : Mat (Output (Word d m) (Word d (r+2)) (Word d 1) (Word d (2*s+1)))
-        (Output (Word d m) (Word d (r+2)) (Word d 1) (Word d (2*s+1)))) := by
-    convert hseam.2.2 using 1 <;> (ext i j; by_cases hij : i=j <;> simp [Matrix.one_apply,hij])
-  exact LTI.ActualSewingBounds.actualBufferedBounds (I := Word d (2*s+1))
+  -- Let the already elaborated generic theorem supply the precise
+  -- types and DecidableEq instances of its two cap obligations.
+  -- Do not synthesize the large product-word unit matrix independently.
+  refine LTI.ActualSewingBounds.actualBufferedBounds (I := Word d (2*s+1))
     (wordTensor A m) (wordTensor A (r+2)) (wordTensor A 1)
     x.TL x.TR x.SL x.SR x.leftInv x.rightInv x.leftInv' x.rightInv'
     x.G x.p x.GW x.pW x.pHerm x.pp x.WGp x.eta x.c x.etaMass x.reset
@@ -217,7 +206,11 @@ theorem channelBounds (A : Tensor d D) (h : Mat (d × d) (d × d))
     (LTI.PhysicalSeamBounds.seamOperatorPositive h hp m (r+2) (by omega))
     (LTI.PhysicalSeamBounds.seamAnnihilates A h hh m (r+2) (by omega))
     (bufferHamiltonian h r) hC.isHermitian (LTI.PhysicalSewnAction.bufferHamiltonianKills A h hh r)
-    (2*(m:ℝ)+2) e (by positivity) he hcap' hsq'
+    (2*(m:ℝ)+2) e (by positivity) he ?_ ?_
+  · classical
+    convert hseam.2.1 using 1 <;> (ext i j; by_cases hij : i=j <;> simp [Matrix.one_apply,hij])
+  · classical
+    convert hseam.2.2 using 1 <;> (ext i j; by_cases hij : i=j <;> simp [Matrix.one_apply,hij])
 
 /-- The untouched interior gives a lower first-moment bound for any
 positive observable, in particular the complement of the actual MPS
