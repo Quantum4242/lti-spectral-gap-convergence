@@ -1,5 +1,6 @@
 import LTI.SeamDecomposition
 import LTI.SewnChannelCoordinates
+import Mathlib.Data.List.OfFn
 
 /-! Explicit word regrouping for the physical seam and the collar.
 The same two end windows appear in the opposite order. The middle
@@ -52,6 +53,22 @@ theorem wordCastAt {n n' : ℕ} (h : n=n') (x : Word d n) (i : Fin n') :
   subst n'
   rfl
 
+-- Forget the dependent length only in the proof: ofFn is injective at
+-- every fixed length, and wordCast preserves the underlying list.
+private theorem listWordCast {n n' : ℕ} (h : n=n') (x : Word d n) :
+    List.ofFn (wordCast h x) = List.ofFn x := by
+  subst n'
+  rfl
+
+private theorem listSnoc {n : ℕ} (x : Word d n) (a : d) :
+    List.ofFn (Fin.snoc x a : Word d (n+1)) = List.ofFn x ++ [a] := by
+  rw [List.ofFn_succ']
+  simp only [Fin.snoc_castSucc,Fin.snoc_last,List.concat_eq_append]
+
+private theorem listOne (x : Word d 1) : List.ofFn x = [x 0] := by
+  rw [List.ofFn_succ]
+  simp
+
 def leftEnd (m : ℕ) (a : d) (l : Word d m) (u : Word d 1) : Word d (m+2) :=
   Fin.cons a (Fin.append l u)
 
@@ -72,21 +89,9 @@ theorem seamRegroup (m r : ℕ) (a b : d) (l rr : Word d m) (u w : Word d 1) (q 
   change Fin.append (Fin.append (Fin.append w rr) (Fin.cons b (Fin.snoc q a)))
       (Fin.append l u) = wordCast _ (Fin.append
         (Fin.append (rightEnd m w rr b) q) (leftEnd m a l u))
-  funext i
-  simp only [wordCastAt]
-  have hi := i.isLt
-  unfold seamSize at hi
-  have hparts : i.val < 1 ∨
-      (1 ≤ i.val ∧ i.val < m+1) ∨
-      (m+1 ≤ i.val ∧ i.val < m+2) ∨
-      (m+2 ≤ i.val ∧ i.val < m+2+r) ∨
-      (m+2+r ≤ i.val ∧ i.val < m+3+r) ∨
-      (m+3+r ≤ i.val ∧ i.val < 2*m+3+r) ∨
-      2*m+3+r ≤ i.val := by omega
-  rcases hparts with h₁ | ⟨ha2,hb2⟩ | ⟨ha3,hb3⟩ | ⟨ha4,hb4⟩ | ⟨ha5,hb5⟩ | ⟨ha6,hb6⟩ | hlast <;>
-    simp (disch := omega) only [wordCastAt,rightEnd,leftEnd,appendAt,consAt,snocAt,Fin.val_mk,
-      dif_pos,dif_neg] <;>
-    first | rfl | (congr 1 <;> apply Fin.ext <;> omega) | (congr 1 <;> apply Subsingleton.elim)
+  apply List.ofFn_injective
+  simp only [listWordCast,List.ofFn_fin_append,List.ofFn_cons,listSnoc,listOne,
+    leftEnd,rightEnd,List.append_assoc,List.cons_append,List.nil_append]
 
 theorem collarRegroup (m s : ℕ) (a b : d) (l rr : Word d m) (u w : Word d 1)
     (x : Word d (2*s+1)) :
@@ -95,20 +100,9 @@ theorem collarRegroup (m s : ℕ) (a b : d) (l rr : Word d m) (u w : Word d 1)
   change Fin.cons a (Fin.snoc (wordCast _ (Fin.append (Fin.append (Fin.append l u) x)
     (Fin.append w rr))) b) = wordCast _ (Fin.append
       (Fin.append (leftEnd m a l u) x) (rightEnd m w rr b))
-  funext i
-  simp only [wordCastAt]
-  have hi := i.isLt
-  have hparts : i.val < 1 ∨
-      (1 ≤ i.val ∧ i.val < m+1) ∨
-      (m+1 ≤ i.val ∧ i.val < m+2) ∨
-      (m+2 ≤ i.val ∧ i.val < m+2+(2*s+1)) ∨
-      (m+2+(2*s+1) ≤ i.val ∧ i.val < m+3+(2*s+1)) ∨
-      (m+3+(2*s+1) ≤ i.val ∧ i.val < 2*m+3+(2*s+1)) ∨
-      2*m+3+(2*s+1) ≤ i.val := by omega
-  rcases hparts with h₁ | ⟨ha2,hb2⟩ | ⟨ha3,hb3⟩ | ⟨ha4,hb4⟩ | ⟨ha5,hb5⟩ | ⟨ha6,hb6⟩ | hlast <;>
-    simp (disch := omega) only [wordCastAt,rightEnd,leftEnd,appendAt,consAt,snocAt,Fin.val_mk,
-      dif_pos,dif_neg] <;>
-    first | rfl | (congr 1 <;> apply Fin.ext <;> omega) | (congr 1 <;> apply Subsingleton.elim)
+  apply List.ofFn_injective
+  simp only [listWordCast,List.ofFn_fin_append,List.ofFn_cons,listSnoc,listOne,
+    leftEnd,rightEnd,List.append_assoc,List.cons_append,List.nil_append]
 
 def oneWord : Word d 1 ≃ d where
   toFun u := u 0
@@ -132,18 +126,10 @@ theorem oldInteriorRegroup (m s : ℕ) (l rr : Word d m) (u w : Word d 1)
     oldOdd m s ((l,rr),(u,(x,w))) = oldTriple m s ((l,innerWord s (u,(x,w))),rr) := by
   change wordCast _ (Fin.append (Fin.append (Fin.append l u) x) (Fin.append w rr)) =
     wordCast _ (Fin.append (Fin.append l (Fin.cons (u 0) (Fin.snoc x (w 0)))) rr)
-  funext i
-  simp only [wordCastAt]
-  have hi := i.isLt
-  have hparts : i.val < m ∨
-      (m ≤ i.val ∧ i.val < m+1) ∨
-      (m+1 ≤ i.val ∧ i.val < m+1+(2*s+1)) ∨
-      (m+1+(2*s+1) ≤ i.val ∧ i.val < m+2+(2*s+1)) ∨
-      m+2+(2*s+1) ≤ i.val := by omega
-  rcases hparts with h₁ | ⟨ha2,hb2⟩ | ⟨ha3,hb3⟩ | ⟨ha4,hb4⟩ | hlast <;>
-    simp (disch := omega) only [wordCastAt,rightEnd,leftEnd,appendAt,consAt,snocAt,Fin.val_mk,
-      dif_pos,dif_neg] <;>
-    first | rfl | (congr 1 <;> apply Fin.ext <;> omega) | (congr 1 <;> apply Subsingleton.elim)
+  apply List.ofFn_injective
+  simp only [listWordCast,List.ofFn_fin_append,List.ofFn_cons,listSnoc,listOne,
+    leftEnd,rightEnd,List.append_assoc,List.cons_append,List.nil_append]
+
 end LTI.FixedWindowCoordinates
 
 #print axioms LTI.FixedWindowCoordinates.appendAt
