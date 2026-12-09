@@ -52,12 +52,24 @@ theorem seamRawReindex (h : Mat (d × d)) (m s r : ℕ) :
   ext z z'
   obtain ⟨⟨⟨a,⟨⟨l,rr⟩,⟨u,⟨x,w⟩⟩⟩⟩,b⟩,q⟩ := z
   obtain ⟨⟨⟨a',⟨⟨l',rr'⟩,⟨u',⟨x',w'⟩⟩⟩⟩,b'⟩,q'⟩ := z'
-  change (if x=x' then seamOpen h m (r+2)
-      (seamWord m 1 (r+2) ((((w,rr),bufferWord r ((b,q),a)),(l,u))))
-      (seamWord m 1 (r+2) ((((w',rr'),bufferWord r ((b',q'),a')),(l',u')))) else 0) =
-    (if q=q' then collarSeams h m s
-      (collarWord (m+s+1) (oldOdd m s) ((a,((l,rr),(u,(x,w)))),b))
-      (collarWord (m+s+1) (oldOdd m s) ((a',((l',rr'),(u',(x',w')))),b')) else 0)
+  -- Compute the coordinates before unfolding the classically defined
+  -- conditional. This avoids identifying two different Decidable instances
+  -- by definitional equality.
+  let eR := collarRaw (E := Word d m) (I := Word d 1 × (Word d (2*s+1) × Word d 1))
+    (bufferWord (d := d) r)
+  let z : Collar d (Old d m s) × Word d r := (((a,((l,rr),(u,(x,w)))),b),q)
+  let z' : Collar d (Old d m s) × Word d r := (((a',((l',rr'),(u',(x',w')))),b'),q')
+  let eS := Equiv.prodComm (Word d r) (Collar d (Old d m s))
+  have he : LTI.SewnBoundary.cycleOrder (eR z) =
+      ((((w,rr),bufferWord r ((b,q),a)),(l,u)),x) := rfl
+  have he' : LTI.SewnBoundary.cycleOrder (eR z') =
+      ((((w',rr'),bufferWord r ((b',q'),a')),(l',u')),x') := rfl
+  have hs : eS.symm z = (q,((a,((l,rr),(u,(x,w)))),b)) := rfl
+  have hs' : eS.symm z' = (q',((a',((l',rr'),(u',(x',w')))),b')) := rfl
+  change (cycleLift (I := Word d (2*s+1)) (seamOperator h m (r+2))) (eR z) (eR z') =
+    liftAlong eS ((collarSeams h m s).submatrix (collarWord (m+s+1) (oldOdd m s))
+      (collarWord (m+s+1) (oldOdd m s))) z z'
+  simp only [cycleLift,liftAlong,Matrix.of_apply,he,he',hs,hs',seamOperator,Matrix.submatrix_apply]
   simp only [seamRegroup,collarRegroup]
   let L := leftEnd m a l u
   let L' := leftEnd m a' l' u'
@@ -67,11 +79,9 @@ theorem seamRawReindex (h : Mat (d × d)) (m s r : ℕ) :
     H ((R,q),L) ((R',q'),L')) (seamTripleHamiltonian h m r)
   have h2 := congrArg (fun H : Mat ((Word d (m+2) × Word d (2*s+1)) × Word d (m+2)) =>
     H ((L,x),R) ((L',x'),R')) (collarTripleHamiltonian h m s)
-  change (if x=x' then seamOpen h m (r+2) (seamTriple m r ((R,q),L))
-    (seamTriple m r ((R',q'),L')) else 0) =
-    (if q=q' then collarSeams h m s (collarTriple m s ((L,x),R))
-      (collarTriple m s ((L',x'),R')) else 0)
   simp only [Matrix.submatrix_apply,Matrix.add_apply,tensorBlock,Matrix.of_apply,Matrix.one_apply] at h1 h2
+  -- The two entry formulas are equal after fixing the two spectator
+  -- indices, irrespective of which Decidable was used to define cycleLift.
   rw [h1,h2]
   by_cases hx : x=x' <;> by_cases hq : q=q' <;> simp [hx,hq] <;> ring
 end LTI.PhysicalSeamIdentity
