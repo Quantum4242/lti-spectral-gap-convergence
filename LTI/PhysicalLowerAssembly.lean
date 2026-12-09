@@ -24,6 +24,7 @@ open LTI.PhysicalRayleighUpper (localGap)
 variable {d D : Type*} [Fintype d] [DecidableEq d] [Fintype D] [DecidableEq D]
 abbrev Mat (X Y : Type*) := Matrix X Y ℂ
 set_option maxHeartbeats 10000000
+set_option synthInstance.maxHeartbeats 400000
 
 structure ParentEnd (A : Tensor d D) (k t : ℕ) (q : Op d (2*k+1)) where
   P : Op d (2*k+t+1)
@@ -48,7 +49,8 @@ theorem existsParentEnd [Nonempty D] (A : Tensor d D) (k t : ℕ) (hk : 0<k)
 
 theorem groundDefectOfMarginal (A : Tensor d D) (ω : CenteredFamily d) (L : ℕ)
     (P : Op d (2*L+1)) (hP : P.IsHermitian)
-    (hPW : P*blockMatrix (wordTensor A (2*L+1))=blockMatrix (wordTensor A (2*L+1)))
+    (hPW : P * (blockMatrix (wordTensor A (2*L+1)) : Mat (Word d (2*L+1)) (Pair D)) =
+      blockMatrix (wordTensor A (2*L+1)))
     (hlim : Tendsto (fun r : ℕ => LTI.PeriodicMarginal.marginal
       (wordTensor A (2*L+1)) (wordTensor A r)) atTop (𝓝 (Matrix.of (ω L)))) :
     expectation (ω L) (1-P)=0 := by
@@ -82,8 +84,8 @@ theorem groundDefectOfMarginal (A : Tensor d D) (ω : CenteredFamily d) (L : ℕ
     apply (tendsto_const_nhds : Tendsto (fun _ : ℕ => (0 : Op d (2*L+1))) atTop (𝓝 0)).congr'
     exact Eventually.of_forall (fun r => (hm r).symm)
   have hzlim : Q*Matrix.of (ω L)=0 := tendsto_nhds_unique ht ht0
+  change expectation (Matrix.of (ω L)) Q = 0
   rw [LTI.Chain.expectationTrace]
-  change (Matrix.trace (Matrix.of (ω L)*Q)).re=0
   rw [Matrix.trace_mul_comm,hzlim,Matrix.trace_zero,Complex.zero_re]
 
 theorem prepareInput (A : Tensor d D) (m s : ℕ)
@@ -128,7 +130,8 @@ theorem relativeFromFixedData (A : Tensor d D) (h : Mat (d × d) (d × d))
     (hinj : ∀ n≥2*k, Function.Injective (blockMatrix (wordTensor A n)).mulVecLin)
     (P : (L : ℕ) → Op d (2*L+1))
     (hP : ∀ L, (P L).IsHermitian) (hPP : ∀ L, P L*P L=P L)
-    (hPW : ∀ L≥k, P L*blockMatrix (wordTensor A (2*L+1))=blockMatrix (wordTensor A (2*L+1)))
+    (hPW : ∀ L ≥ k, P L * (blockMatrix (wordTensor A (2*L+1)) : Mat (Word d (2*L+1)) (Pair D)) =
+      blockMatrix (wordTensor A (2*L+1)))
     (hannih : ∀ L i j : ℕ, i≤L → j+1<2*i+1 →
       P L*LTI.Chain.centeredLift i (bond h (2*i+1) j) L=0 ∧
       LTI.Chain.centeredLift i (bond h (2*i+1) j) L*P L=0)
@@ -140,7 +143,7 @@ theorem relativeFromFixedData (A : Tensor d D) (h : Mat (d × d) (d × d))
       (wordTensor A (2*L+1)) (wordTensor A r)) atTop (𝓝 (Matrix.of (ω L))))
     (lr ur : ℕ → ℝ) (hlr : Tendsto lr atTop (𝓝 1)) (hur : Tendsto ur atTop (𝓝 1))
     (hB : ∀ᶠ r in atTop, 0≤lr r ∧ 0≤ur r ∧ ∀ v,
-      lr r*squaredMass v≤squaredMass ((blockMatrix (wordTensor A (r+2))*endpointProduct x.TL x.TR).mulVec v) ∧
+      lr r*squaredMass v ≤ squaredMass ((blockMatrix (wordTensor A (r+2))*endpointProduct x.TL x.TR).mulVec v) ∧
       squaredMass ((blockMatrix (wordTensor A (r+2))*endpointProduct x.TL x.TR).mulVec v)≤ur r*squaredMass v) :
     ∃ N0 C, 0<C ∧ LTI.AllLengthRelative.OddComparison h k (1-P k) N0 C := by
   let m := 2*k+t
@@ -204,8 +207,9 @@ theorem relativeFromFixedData (A : Tensor d D) (h : Mat (d × d) (d × d))
         (x.u^2/x.l^2)*((2*(s:ℝ)+2)*E)+(2*(m:ℝ)+2)*(x.u^2/x.l^2)*e at hfirst
       rw [hs,hright] at hfirst
       exact hfirst
-    _ ≤ _ := add_le_add_right
-      (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hcount hb) hE) B
+    _ ≤ _ := by
+      have he' := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hcount hb) hE
+      linarith only [he']
 
 theorem fixedSDPBound (A : Tensor d D) (h : Mat (d × d) (d × d))
     (hp : h.PosSemidef) (hc : h≤1) (hcap : h*h≤h)
@@ -221,7 +225,7 @@ theorem fixedSDPBound (A : Tensor d D) (h : Mat (d × d) (d × d))
       (wordTensor A (2*((2*k+t)+s+2)+1)) (wordTensor A r)) atTop (𝓝 (Matrix.of (ω (2*k+t+s+2)))))
     (lr ur : ℕ → ℝ) (hlr : Tendsto lr atTop (𝓝 1)) (hur : Tendsto ur atTop (𝓝 1))
     (hB : ∀ᶠ r in atTop, 0≤lr r ∧ 0≤ur r ∧ ∀ v,
-      lr r*squaredMass v≤squaredMass ((blockMatrix (wordTensor A (r+2))*endpointProduct x.TL x.TR).mulVec v) ∧
+      lr r*squaredMass v ≤ squaredMass ((blockMatrix (wordTensor A (r+2))*endpointProduct x.TL x.TR).mulVec v) ∧
       squaredMass ((blockMatrix (wordTensor A (r+2))*endpointProduct x.TL x.TR).mulVec v)≤ur r*squaredMass v) :
     let m := 2*k+t
     let a := x.l^2/x.u^2
@@ -301,7 +305,9 @@ theorem fixedSDPBound (A : Tensor d D) (h : Mat (d × d) (d × d))
     apply z.trans
     have hb' : 0≤br r := div_nonneg (mul_nonneg (sq_nonneg x.u) hr'.2.1) (sq_nonneg x.l)
     have hs := Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_left hF2 hb')
-    have hs' := add_le_add_right hs (Real.sqrt (cr r))
+    have hs' : Real.sqrt (br r*energy Rho (F*F)) + Real.sqrt (cr r) ≤
+        Real.sqrt (br r*((2*s+2:ℝ)*expectation rho (objective h n)+2)) + Real.sqrt (cr r) := by
+      linarith only [hs]
     have hnonneg : 0 ≤ Real.sqrt (br r*energy Rho (F*F)) + Real.sqrt (cr r) :=
       add_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
     exact pow_le_pow_left₀ hnonneg hs' 2

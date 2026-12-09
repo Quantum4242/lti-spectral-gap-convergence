@@ -20,13 +20,14 @@ variable {d D : Type*} [Fintype d] [DecidableEq d] [Nonempty d]
   [Fintype D] [DecidableEq D] [Nonempty D]
 abbrev Mat (X Y : Type*) := Matrix X Y ℂ
 set_option maxHeartbeats 12000000
+set_option synthInstance.maxHeartbeats 400000
 
 theorem bufferMassSequence (A : Tensor d D) (T : Mat (Pair D) (Pair D))
     (hW : Tendsto (fun n : ℕ => (blockMatrix (wordTensor A n)*T).conjTranspose*
       (blockMatrix (wordTensor A n)*T)) atTop (𝓝 (1 : Mat (Pair D) (Pair D)))) :
     ∃ lr ur : ℕ → ℝ, Tendsto lr atTop (𝓝 1) ∧ Tendsto ur atTop (𝓝 1) ∧
       ∀ᶠ r in atTop, 0≤lr r ∧ 0≤ur r ∧ ∀ v,
-        lr r*squaredMass v≤squaredMass ((blockMatrix (wordTensor A (r+2))*T).mulVec v) ∧
+        lr r*squaredMass v ≤ squaredMass ((blockMatrix (wordTensor A (r+2))*T).mulVec v) ∧
         squaredMass ((blockMatrix (wordTensor A (r+2))*T).mulVec v)≤ur r*squaredMass v := by
   let W := fun r : ℕ => blockMatrix (wordTensor A (r+2))*T
   let δ : ℕ → ℝ := fun r => ∑ i : Pair D, ∑ j : Pair D, ‖((W r).conjTranspose*W r-1) i j‖
@@ -39,7 +40,9 @@ theorem bufferMassSequence (A : Tensor d D) (T : Mat (Pair D) (Pair D))
   have hg : Tendsto (fun r => (W r).conjTranspose*W r) atTop (𝓝 (1 : Mat (Pair D) (Pair D))) := hW.comp hshift
   have hentry (i j : Pair D) : Continuous (fun H : Mat (Pair D) (Pair D) => ‖(H-1) i j‖) := by
     change Continuous (fun H : Mat (Pair D) (Pair D) => ‖H i j-(1 : Mat (Pair D) (Pair D)) i j‖)
-    exact ((continuous_apply_apply i j).sub continuous_const).norm
+    have hcoord : Continuous (fun H : Mat (Pair D) (Pair D) => H i j) :=
+      (continuous_apply j).comp (continuous_apply i)
+    exact (hcoord.sub continuous_const).norm
   have hcont : Continuous (fun H : Mat (Pair D) (Pair D) => ∑ i : Pair D, ∑ j : Pair D, ‖(H-1) i j‖) := by
     first
     | exact continuous_finset_sum _ (fun i _ => continuous_finset_sum _ (fun j _ => hentry i j))
@@ -118,7 +121,7 @@ theorem positiveLowerFromData (A : Tensor d D) (h : Mat (d × d) (d × d))
       (wordTensor A (2*L+1)) (wordTensor A r)) atTop (𝓝 (Matrix.of (ω L))))
     (lr ur : ℕ → ℝ) (hlr : Tendsto lr atTop (𝓝 1)) (hur : Tendsto ur atTop (𝓝 1))
     (hB : ∀ i, ∀ᶠ r in atTop, 0≤lr r ∧ 0≤ur r ∧ ∀ v,
-      lr r*squaredMass v≤squaredMass ((blockMatrix (wordTensor A (r+2))*endpointProduct (x i).TL (x i).TR).mulVec v) ∧
+      lr r*squaredMass v ≤ squaredMass ((blockMatrix (wordTensor A (r+2))*endpointProduct (x i).TL (x i).TR).mulVec v) ∧
       squaredMass ((blockMatrix (wordTensor A (r+2))*endpointProduct (x i).TL (x i).TR).mulVec v)≤ur r*squaredMass v) :
     ∀ ε>0, ∃ N : ℕ, ∀ n≥N, localGap h ω-ε≤primalValue h n := by
   let M := fun i => 2*k+t i
@@ -222,7 +225,7 @@ theorem normalizedPositiveLower (A : Tensor d D) (h : Mat (d × d) (d × d))
   let y := fun i => Classical.choice (hy i)
   obtain ⟨lr,ur,hlr,hur,hBuffer⟩ := bufferMassSequence A T hW
   have hB (i : ℕ) : ∀ᶠ r in atTop, 0≤lr r ∧ 0≤ur r ∧ ∀ v,
-      lr r*squaredMass v≤squaredMass ((blockMatrix (wordTensor A (r+2))*endpointProduct (x i).TL (x i).TR).mulVec v) ∧
+      lr r*squaredMass v ≤ squaredMass ((blockMatrix (wordTensor A (r+2))*endpointProduct (x i).TL (x i).TR).mulVec v) ∧
       squaredMass ((blockMatrix (wordTensor A (r+2))*endpointProduct (x i).TL (x i).TR).mulVec v)≤ur r*squaredMass v := by
     rw [hxL i,hxR i]
     exact hBuffer
