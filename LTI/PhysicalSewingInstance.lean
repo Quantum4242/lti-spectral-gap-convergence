@@ -26,7 +26,10 @@ abbrev Old (d : Type*) (m s : ℕ) := Input (Word d m) (Word d 1) (Word d (2*s+1
 /-- Fixed exterior data, independent of the retained volume and buffer.
 The lower/upper mass constants refer to the actual whitened block. -/
 structure ExteriorData (A : Tensor d D) (m : ℕ) where
-  TL TR SL SR : Mat D D
+  TL : Mat D D
+  TR : Mat D D
+  SL : Mat D D
+  SR : Mat D D
   leftInv : TL*SL=1
   rightInv : TR*SR=1
   leftInv' : SL*TL=1
@@ -36,7 +39,8 @@ structure ExteriorData (A : Tensor d D) (m : ℕ) where
   eta : End D → ℂ
   beta : Pair D → ℂ
   c : ℂ
-  l u : ℝ
+  l : ℝ
+  u : ℝ
   lPos : 0<l
   uPos : 0<u
   lu : l≤u
@@ -90,8 +94,14 @@ theorem existsExteriorData (A : Tensor d D) (m : ℕ)
     ∃ x : ExteriorData A m, x.TL=TL ∧ x.TR=TR ∧ x.l=l ∧ x.u=u := by
   obtain ⟨G,p,hGW,_,hp,hpp,hpW,hWGp⟩ := LTI.PhysicalSewing.fixedExteriorProjection
     (blockMatrix (wordTensor A m)*endpointProduct TL TR) l u hl hu hlu hW
-  exact ⟨⟨TL,TR,SL,SR,hL,hR,hSL,hSR,G,p,eta,beta,c,l,u,hl,hu,hlu,heta,hbeta,
-    hreset,hGW,hpW,hp,hpp,hWGp,hW⟩,rfl,rfl,rfl,rfl⟩
+  let x : ExteriorData A m :=
+    { TL := TL, TR := TR, SL := SL, SR := SR
+      leftInv := hL, rightInv := hR, leftInv' := hSL, rightInv' := hSR
+      G := G, p := p, eta := eta, beta := beta, c := c
+      l := l, u := u, lPos := hl, uPos := hu, lu := hlu
+      etaMass := heta, betaMass := hbeta, reset := hreset
+      GW := hGW, pW := hpW, pHerm := hp, pp := hpp, WGp := hWGp, mass := hW }
+  exact ⟨x,rfl,rfl,rfl,rfl⟩
 
 /-- Word length transport does not change the MPS coefficients. -/
 theorem wordTensorCast (A : Tensor d D) {n n' : ℕ} (h : n=n') (w : Word d n) :
@@ -183,7 +193,7 @@ theorem channelBounds (A : Tensor d D) (h : Mat (d × d) (d × d))
       (by have := Finset.mem_range.mp hj; omega))
   have hseam := LTI.PhysicalSeamBounds.physicalSeamCap (J := Word d (2*s+1)) h hp hc m (r+2) (by omega)
   dsimp only at hseam
-  exact LTI.ActualSewingBounds.actualBufferedBounds
+  exact LTI.ActualSewingBounds.actualBufferedBounds (I := Word d (2*s+1))
     (wordTensor A m) (wordTensor A (r+2)) (wordTensor A 1)
     x.TL x.TR x.SL x.SR x.leftInv x.rightInv x.leftInv' x.rightInv'
     x.G x.p x.GW x.pW x.pHerm x.pp x.WGp x.eta x.c x.etaMass x.reset
