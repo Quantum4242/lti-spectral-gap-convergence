@@ -1,10 +1,22 @@
 # LTI spectral-gap convergence
 
-**Complete main theorem kernel-verified; v0.2 research release prepared.** The strict 893/893 audit passed on [2026-12-09, run 48259298957](https://github.com/Quantum4242/lti-spectral-gap-convergence/actions/runs/48259298957), at proof-source commit `2f9694a7b43c2259c48684ecf829846bacc5e505`. This build restored the exactly fingerprinted, previously compiled 870-theorem prefix and recompiled the final 23 audited declarations. The main theorem uses only `propext`, `Classical.choice`, and `Quot.sound`. A [separate clean project rebuild](https://github.com/Quantum4242/lti-spectral-gap-convergence/actions/runs/48261002709) also passed 893/893 on 9 December 2026, without the project-prefix cache.
+**Complete main theorem kernel-verified; [v0.2 research release published](https://github.com/Quantum4242/lti-spectral-gap-convergence/releases/tag/v0.2) (9 December 2026).** The strict 893/893 audit passed on [2026-12-09, run 48259298957](https://github.com/Quantum4242/lti-spectral-gap-convergence/actions/runs/48259298957), at proof-source commit `2f9694a7b43c2259c48684ecf829846bacc5e505`. This build restored the exactly fingerprinted, previously compiled 870-theorem prefix and recompiled the final 23 audited declarations. The main theorem uses only `propext`, `Classical.choice`, and `Quot.sound`. A [separate clean project rebuild](https://github.com/Quantum4242/lti-spectral-gap-convergence/actions/runs/48261002709) also passed 893/893 on 9 December 2026, without the project-prefix cache.
 
-## Main results and manuscript
+## Papers and research package
 
 **Limits of LTI spectral-gap certification and completeness for injective matrix product state chains**
+
+《LTI 谱隙认证的局限性与单射矩阵乘积态量子链的完备性》
+
+| Resource | PDF / download | Source |
+|---|---|---|
+| English manuscript | [English PDF](https://github.com/Quantum4242/lti-spectral-gap-convergence/releases/download/v0.2/paper-en.pdf) | [LaTeX](paper/paper-en.tex) |
+| 中文论文 | [中文 PDF](https://github.com/Quantum4242/lti-spectral-gap-convergence/releases/download/v0.2/paper-zh.pdf) | [LaTeX](paper/paper-zh.tex) |
+| Research package | [ZIP](https://github.com/Quantum4242/lti-spectral-gap-convergence/releases/download/v0.2/LTI-v0.2-research-package.zip) | [Release notes](https://github.com/Quantum4242/lti-spectral-gap-convergence/releases/tag/v0.2) |
+
+[Release checksums](https://github.com/Quantum4242/lti-spectral-gap-convergence/releases/download/v0.2/SHA256SUMS) · [Manuscript directory](paper/) · [Clean verification record](VERIFICATION_893.md)
+
+## Main results
 
 The research began with the general convergence question in Rai et al., Quantum 10, 2065 (2026), §5. It has two complementary results under the convention that the periodic gap is the least strictly positive eigenvalue above the entire zero eigenspace.
 
@@ -18,7 +30,7 @@ The first two examples have multiple infinite frustration-free states, so they d
 
 **v0.2 manuscript update (9 December 2026):** [English LaTeX](paper/paper-en.tex) · [中文 LaTeX](paper/paper-zh.tex) · [Manuscript build instructions and revision record](paper/README.md) · [Readable analytical exposition](MANUSCRIPT.md) · [Scope review](SCOPE_REVIEW.md).
 
-Both anonymous manuscripts were compiled locally twice with XeLaTeX (10 pages each, three vector figures), checked for unresolved references and overfull boxes, and retain the requested Codex research assistance acknowledgement. The committed source blobs match the locally reviewed sources exactly. The release workflow builds the PDFs from the reviewed source files and publishes them as release assets. See [v0.2 release notes](RELEASE_NOTES_v0.2.md), the [release page](https://github.com/Quantum4242/lti-spectral-gap-convergence/releases), and the [publication workflow](.github/workflows/publish-v02.yml). This research release is not a peer-reviewed publication.
+Both anonymous manuscripts were compiled locally twice with XeLaTeX (10 pages each, three vector figures), checked for unresolved references and overfull boxes, and retain the requested Codex research assistance acknowledgement. The committed source blobs match the locally reviewed sources exactly. The published v0.2 PDFs were rebuilt from the reviewed source files and are available through the links above. See [v0.2 release notes](RELEASE_NOTES_v0.2.md), the [v0.2 release page](https://github.com/Quantum4242/lti-spectral-gap-convergence/releases/tag/v0.2), and the [publication workflow](.github/workflows/publish-v02.yml). This research release is not a peer-reviewed publication.
 
 ## Research question
 
