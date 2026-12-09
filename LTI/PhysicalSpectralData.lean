@@ -28,7 +28,12 @@ theorem conjugateDifference (U V A Z : Mat X) (hUV : U*V=1) (g : ℂ) :
   calc
     _ = U*A*V-g • (U*(1-Z)*V) := by rw [h]
     _ = _ := by
-      rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul]
+      symm
+      calc
+        U*(A-g • (1-Z))*V = (U*A-g • (U*(1-Z)))*V := by
+          rw [Matrix.mul_sub, Matrix.mul_smul]
+        _ = U*A*V-g • (U*(1-Z)*V) := by
+          rw [Matrix.sub_mul, Matrix.smul_mul]
 
 theorem minimumPositive (f : X → ℝ) (hne : ∃ i, 0 < f i) :
     ∃ j, 0 < f j ∧ ∀ i, 0 < f i → f j ≤ f i := by
@@ -142,7 +147,7 @@ theorem finiteSpectralData (H : Mat X) (hH : H.PosSemidef) (hNZ : H≠0) :
       Unitary.coe_mul_star_self hH.isHermitian.eigenvectorUnitary
   have hHdiag : H=U*D*V := by
     simpa only [U,V,D,f,Unitary.conjStarAlgAut_apply,Unitary.coe_star,
-      Matrix.star_eq_conjTranspose,Function.comp_apply] using hH.isHermitian.spectral_theorem
+      Matrix.star_eq_conjTranspose,Function.comp_def,RCLike.ofReal_eq_complex_ofReal] using hH.isHermitian.spectral_theorem
   let P := U*Z*V
   have hP : P.IsHermitian := by
     change (U*Z*U.conjTranspose).conjTranspose=U*Z*U.conjTranspose
@@ -214,7 +219,8 @@ theorem finiteSpectralData (H : Mat X) (hH : H.PosSemidef) (hNZ : H≠0) :
     have hvec : v=⇑(hH.isHermitian.eigenvectorBasis j) :=
       hH.isHermitian.eigenvectorUnitary_mulVec j
     rw [hvec]
-    simpa only [f,RCLike.real_smul_eq_coe_smul (K := ℂ)] using he
+    simpa only [f,RCLike.real_smul_eq_coe_smul (K := ℂ),
+      RCLike.algebraMap_eq_ofReal,RCLike.ofReal_eq_complex_ofReal] using he
   exact ⟨P,f j,v,hP,hPP,hHP,hPH,hker,hj,hgap,hv,hvE⟩
 
 theorem attainedGapMinimal (H P : Mat X) (g lam : ℝ) (hP : P.IsHermitian)
@@ -305,7 +311,7 @@ theorem periodicDataFamily {D : Type*} [Fintype D] [DecidableEq D]
         (∀ w, (P n).mulVec w=w → (H n).mulVec w=0) ∧
         0≤Δ n ∧ (Δ n:ℂ) • (1-P n)≤H n) ∧
       (∀ n, 0<Δ n ∧ v n≠0 ∧ (H n).mulVec (v n)=(Δ n:ℂ) • v n) ∧
-      (∀ n lam (w : Config (ZMod (n+2)) d → ℂ), 0<lam → w≠0 →
+      (∀ (n : ℕ) (lam : ℝ) (w : Config (ZMod (n+2)) d → ℂ), 0<lam → w≠0 →
         (H n).mulVec w=(lam:ℂ) • w → Δ n≤lam) := by
   classical
   dsimp only

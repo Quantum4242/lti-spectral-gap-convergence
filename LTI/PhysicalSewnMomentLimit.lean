@@ -104,7 +104,9 @@ theorem physicalCollarMarginalLimit (A : Tensor d D) (m : ℕ) (e : P ≃ Word d
   exact Eventually.of_forall (fun r => by
     change (LTI.PeriodicMarginal.marginal (wordTensor A (2*(m+1)+1))
       (wordTensor A r)).submatrix (collarWord m e) (collarWord m e) = _
-    rw [collarTensorWord,marginalReindex])
+    rw [collarTensorWord]
+    exact (marginalReindex (wordTensor A (2*(m+1)+1)) (wordTensor A r)
+      (collarWord m e)).symm)
 
 section ActualChannel
 variable {E I : Type*} [Fintype E] [DecidableEq E] [Fintype I] [DecidableEq I]
