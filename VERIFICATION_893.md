@@ -12,8 +12,16 @@
 - Allowed axioms: `propext`, `Classical.choice`, `Quot.sound`. No `sorryAx` in the accepted audit.
 - Main theorem: `LTI.MainConvergence.ltiSpectralGapConvergence`.
 
-## Remaining release gate
+## Clean rebuild — passed
 
-A clean project rebuild of the identical proof sources is required before a new release. The workflow supports manual dispatch or a push whose commit message contains `[clean-audit]`, both bypassing project-prefix restoration. The current documentation/workflow-only change does not alter any Lean source or toolchain declaration.
+- [Run 48261002709](https://github.com/Quantum4242/lti-spectral-gap-convergence/actions/runs/48261002709), success, completed 2026-12-09 08:37:11 UTC.
+- Commit `940efea8f49678ecc4259d965d7f37b9581d8e86`; identical Lean sources to the proof-source commit. Job 148154581493.
+- Project-prefix restore and save both skipped. Mathlib dependency cache used, all 97 project modules freshly compiled.
+- 893 reports, 893 distinct names, 893 standard-axiom reports. Both final declarations passed.
+- [Artifact 16263033347](https://github.com/Quantum4242/lti-spectral-gap-convergence/actions/runs/48261002709/artifacts/16263033347), SHA-256 `593bbe39d7ab2d31f58b97619b49d539fb7a8c39d9718c2465495b4d589a9ba7`.
+- The exact declaration/axiom list extracted from that job's decoded log is preserved in [audit/axioms-clean.tsv](audit/axioms-clean.tsv).
+- Local reproduction: `bash scripts/audit-clean.sh` from a checkout with Elan and Python 3. This script is derived from the passing CI workflow; it has not been separately executed in this chat environment.
+
+## Publication review
 
 A passing Lean audit establishes the stated formal theorem, not the originality of the result, independent refereeing, or equivalence to a broader informal conjecture without a statement-level comparison. The paper and final release must retain the exact hypotheses and definitions.

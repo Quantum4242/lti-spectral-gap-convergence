@@ -2,7 +2,7 @@
 
 **Manuscript for release review · 9 December 2026**
 
-The exact finite-matrix convergence theorem is kernel-verified in Lean 4.36.0 at commit `2f9694a7b43c2259c48684ecf829846bacc5e505` (893/893 strict axiom reports). This revised analytical exposition is prepared for independent review; it is not yet a journal submission or a claim of priority. The clean project rebuild is a separate release gate.
+The exact finite-matrix convergence theorem is kernel-verified in Lean 4.36.0 at commit `2f9694a7b43c2259c48684ecf829846bacc5e505` (893/893 strict axiom reports). This revised analytical exposition is prepared for independent review; it is not yet a journal submission or a claim of priority. A subsequent clean project rebuild independently recompiled all project sources and passed the same 893-name audit.
 
 ## Abstract
 
@@ -301,7 +301,7 @@ The theorem in this manuscript is accompanied by a complete finite-matrix Lean d
 | Full-kernel periodic Rayleigh upper bound | `PhysicalRayleighUpper.actualPeriodicInfUpper`, `PhysicalSpectralData.periodicDataFamily` |
 | Both spectral-gap limits | `MainConvergence.ltiSpectralGapConvergence` |
 
-The accepted audit on 9 December 2026 checked 893 distinct declared axiom reports with only propext, Classical.choice and Quot.sound allowed. See [VERIFICATION_893.md](VERIFICATION_893.md) and the [successful build](https://github.com/Quantum4242/lti-spectral-gap-convergence/actions/runs/48259298957). The accepted build reused 870 previously compiled declarations with identical source and dependency fingerprint and freshly compiled the final 23. A clean project rebuild is separately required for the final release.
+The accepted audit on 9 December 2026 checked 893 distinct declared axiom reports with only propext, Classical.choice and Quot.sound allowed. See [VERIFICATION_893.md](VERIFICATION_893.md) and the [successful build](https://github.com/Quantum4242/lti-spectral-gap-convergence/actions/runs/48259298957). The accepted build reused 870 previously compiled declarations with identical source and dependency fingerprint and freshly compiled the final 23. A subsequent [clean project rebuild](https://github.com/Quantum4242/lti-spectral-gap-convergence/actions/runs/48261002709) freshly compiled all project modules and passed all 893 reports; see the archived declaration list in `audit/axioms-clean.tsv`.
 
 The original literature asks about a broader class of frustration-free spin systems. Here the explicit injection and FF uniqueness hypotheses are essential to the argument. We have not established completeness of the modified, restricted numerical certification program of Appendix D of [1], or an effective convergence rate. The formal theorem uses arbitrary complex matrices, not an algorithm for exact certificates over a specified algebraic number field. Its conclusion concerns the exact mathematical optimum of the unrestricted program, rather than finite-precision numerical outputs.
 

@@ -25,7 +25,7 @@ Queries included the exact title and combinations of Rai, LTI, spectral gap, com
 - [x] Main theorem kernel-verified and exact 893-name axiom audit accepted.
 - [x] Original unrestricted program and catalogue statement compared.
 - [x] Revised analytical manuscript with collar-action description and theorem-to-code map.
-- [ ] No-project-cache rebuild completed.
+- [x] No-project-cache rebuild completed: run 48261002709, 893/893.
 - [ ] Independent mathematical review, broader priority search and final authorship/disclosure decisions.
 - [ ] Typeset English and Chinese manuscript, full import/reproduction entry point, final release freeze.
 
