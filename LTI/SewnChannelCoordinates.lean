@@ -127,7 +127,8 @@ theorem interiorMomentPhysical (A : Tensor d D) (r : ℕ)
           (collarOperator (C := d) (interior (E × E) F))) := by
   dsimp only
   let B := wordTensor A (r+2)
-  let K := fun j => exterior (kraus (outputBlock W (LTI.MPS.blockMatrix B*T)) G p eta
+  let K : Pair D ⊕ Unit → Mat (Raw E (Word d (r+2)) I) (Old E I) :=
+    fun j => exterior (kraus (outputBlock W (LTI.MPS.blockMatrix B*T)) G p eta
         ((LTI.MPS.blockMatrix B*T).mulVec beta) j)
   let e := collarRaw (E := E) (I := I) (bufferWord (d := d) r)
   have h := LTI.SewingCollar.reindexEnergy e (channel K rho)

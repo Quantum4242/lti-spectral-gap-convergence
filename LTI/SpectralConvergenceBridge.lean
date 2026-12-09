@@ -38,7 +38,9 @@ theorem convergenceWithActualSpectrum (A : LTI.Transfer.Tensor d D)
   obtain ⟨P,ψ,v,Δ,hfinite,heigen,hmin⟩ :=
     LTI.PhysicalSpectralData.periodicDataFamily A h hp hh hA G hG htr
   have hne := LTI.LocalTestExistence.physicalTestExists h hp hh ω hω
-  have he := Eventually.of_forall heigen
+  have he : ∀ᶠ n in atTop, 0<Δ n ∧ v n≠0 ∧
+      (LTI.PeriodicCertificate.total (periodicBond h 1 (nontrivialRingStep n))).mulVec (v n)=(Δ n:ℂ) • v n :=
+    Eventually.of_forall heigen
   obtain ⟨hγ,hΔ⟩ := LTI.PhysicalConvergence.actualSandwich h hp hh hcap ω hω hu hne
     nontrivialRingStep P ψ v Δ hfinite he hpositive
   refine ⟨Δ,?_,hmin,hγ,hΔ⟩
