@@ -83,8 +83,9 @@ theorem collarGround (h : Matrix (d × d) (d × d) ℂ) (hp : h.PosSemidef)
 theorem centeredTrace (ω : CenteredFamily d) (h : Matrix (d × d) (d × d) ℂ)
     (hω : InfiniteFF h ω) (m : ℕ) (A : Op d (2*m+1)) :
     Matrix.trace (Matrix.of (ω m)*(A-Matrix.trace (Matrix.of (ω m)*A) • (1 : Op d (2*m+1))))=0 := by
+  have ht : Matrix.trace (Matrix.of (ω m))=1 := (hω.1.1 m).2
   rw [Matrix.mul_sub,Matrix.mul_smul,Matrix.mul_one,Matrix.trace_sub,Matrix.trace_smul,
-    (hω.1.1 m).2,smul_eq_mul,mul_one,sub_self]
+    ht,smul_eq_mul,mul_one,sub_self]
 
 theorem localSub {S T : Type*} [Fintype S] [Fintype T] [DecidableEq S] [DecidableEq T]
     (e : S ↪ T) (A B : Matrix (Config S d) (Config S d) ℂ) :
