@@ -1,4 +1,4 @@
-name: Lean partial proof audit
+name: Lean complete proof audit
 on:
   push:
     paths:
@@ -27,23 +27,94 @@ jobs:
           lean --version
           lake update
           lake exe cache get
+      - name: Fingerprint unchanged audited prefix
+        id: prefix
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .lti-audit .lake/build/lib/lean/LTI
+          printf '%s\n' LTI.lean LTI/MPS.lean LTI/Chain.lean LTI/Kraus.lean LTI/Transfer.lean LTI/PerronMinorization.lean LTI/InjectiveGram.lean LTI/PerronMaximum.lean LTI/PerronCompact.lean LTI/PerronExistence.lean LTI/PerronSeries.lean LTI/PerronSeriesBound.lean LTI/PerronWeighted.lean LTI/PerronExtension.lean LTI/PerronUnblock.lean LTI/PerronTransferBridge.lean LTI/PerronAssembly.lean LTI/PerronWhitening.lean LTI/Intertwine.lean LTI/BlockProjection.lean LTI/PerronMass.lean LTI/PhysicalSewing.lean LTI/GaugeReset.lean LTI/SewingWindow.lean LTI/BufferedExcitation.lean LTI/FiniteParentGap.lean LTI/SewingGauge.lean LTI/SewnBoundary.lean LTI/WindowSupport.lean LTI/PeriodicMarginal.lean LTI/SewingLimit.lean LTI/LocalMoment.lean LTI/ParentIntersection.lean LTI/ParentSupport.lean LTI/RelativeSelection.lean LTI/BondContext.lean LTI/ParentWordSupport.lean LTI/ParentHamiltonian.lean LTI/ParentWindowGap.lean LTI/RelativeCompactness.lean LTI/ConvergenceAssembly.lean LTI/ExactSDP.lean LTI/SDPCone.lean LTI/SDPTraceDual.lean LTI/SDPAlternative.lean LTI/SDPStrongDual.lean LTI/PeriodicCertificate.lean LTI/PeriodicGroundLimit.lean LTI/SewingEnergyAssembly.lean LTI/PeriodicRayleigh.lean LTI/PhysicalPeriodicBond.lean LTI/FiniteCorrelation.lean LTI/PeriodicRingIndex.lean LTI/CenteredMPSSupport.lean LTI/SewingParentSupport.lean LTI/LocalEmbedding.lean LTI/PeriodicSDPBridge.lean LTI/PhysicalLTIMoments.lean LTI/LocalExcitationAssembly.lean LTI/ExcitationLimit.lean LTI/SewingCollar.lean LTI/ActualSDP.lean LTI/ActualSewingBounds.lean LTI/WhitenedMassSchedule.lean LTI/PhysicalOptimumBounds.lean LTI/CollarChannel.lean LTI/IntervalGeometry.lean LTI/SewnWordGeometry.lean LTI/SewnEndpointGeometry.lean LTI/RingHamiltonianGeometry.lean LTI/PeriodicTraceGround.lean LTI/PhysicalSeamBounds.lean LTI/PhysicalGroundIdentification.lean LTI/AllLengthRelative.lean LTI/HierarchyMonotonicity.lean LTI/NormalizedGroundBridge.lean LTI/PeriodicGroundRestriction.lean LTI/PhysicalRayleighBridge.lean LTI/PhysicalRayleighUpper.lean LTI/LocalGapLower.lean LTI/LocalTestExistence.lean LTI/SeamDecomposition.lean LTI/PhysicalConvergence.lean LTI/PhysicalSpectralData.lean LTI/PhysicalSewnMomentLimit.lean LTI/SewnChannelCoordinates.lean LTI/SpectralConvergenceBridge.lean LTI/FixedWindowCoordinates.lean LTI/PhysicalWindowDefect.lean LTI/PhysicalSeamIdentity.lean LTI/RawMomentLimits.lean LTI/PhysicalSewnAction.lean > .lti-audit/prefix-files.txt
+          printf '%s\n' LTI/PhysicalSewingInstance.lean LTI/PhysicalRelativeBridge.lean LTI/PhysicalLowerAssembly.lean LTI/NormalizedLowerAssembly.lean LTI/MainConvergence.lean > .lti-audit/tail-files.txt
+          python3 - <<'PY'
+          import hashlib, os
+          from pathlib import Path
+          prefix = Path('.lti-audit/prefix-files.txt').read_text().splitlines()
+          h = hashlib.sha256(b'LTI-audited-prefix-v1\0')
+          for name in ['lean-toolchain', 'lakefile.toml', 'lake-manifest.json', *prefix]:
+              data = Path(name).read_bytes()
+              h.update(name.encode() + b'\0' + str(len(data)).encode() + b'\0' + data)
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              print('digest=' + h.hexdigest(), file=out)
+          PY
+      # Cache only a successfully compiled and strictly audited prefix.
+      # Manual dispatch deliberately ignores this project cache.
+      - name: Restore verified project prefix
+        id: prefix_cache
+        if: github.event_name == 'push'
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .lake/build/lib/lean/LTI.olean
+            .lake/build/lib/lean/LTI
+            lean-audit-prefix.log
+          key: lti-prefix-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.prefix.outputs.digest }}
+      - name: Build or revalidate audited prefix
+        shell: bash
+        env:
+          CACHE_HIT: ${{ steps.prefix_cache.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          if [[ "$CACHE_HIT" != "true" ]]; then
+            : > lean-audit-prefix.log
+            status=0
+            while IFS= read -r f; do
+              lake env lean -o ".lake/build/lib/lean/${f%.lean}.olean" "$f" 2>&1 | tee -a lean-audit-prefix.log || status=1
+            done < .lti-audit/prefix-files.txt
+            cp lean-audit-prefix.log lean-audit.log
+            test "$status" -eq 0
+          fi
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          files = Path('.lti-audit/prefix-files.txt').read_text().splitlines()
+          expected = set()
+          for file in files:
+              expected.update(re.findall(r'^#print axioms (LTI\.\S+)', Path(file).read_text(), re.M))
+              compiled = Path('.lake/build/lib/lean') / Path(file).with_suffix('.olean')
+              assert compiled.is_file(), compiled
+          s = Path('lean-audit-prefix.log').read_text()
+          assert not re.search(r'sorryAx|declaration uses .sorry.|error:', s)
+          reports = re.findall(r"^'(LTI\.[^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)\s*$", s, re.M)
+          assert len(expected) == 870, len(expected)
+          assert len(reports) == len(expected) and {name for name, _ in reports} == expected
+          for name, report in reports:
+              assert set(report.replace(',', ' ').split()) <= {'propext', 'Classical.choice', 'Quot.sound'}, (name, report)
+          PY
+      - name: Save verified project prefix
+        if: github.event_name == 'push' && steps.prefix_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .lake/build/lib/lean/LTI.olean
+            .lake/build/lib/lean/LTI
+            lean-audit-prefix.log
+          key: lti-prefix-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.prefix.outputs.digest }}
       - name: Kernel check and axiom audit
         shell: bash
         run: |
           set -euo pipefail
           status=0
-          : > lean-audit.log
-          mkdir -p .lake/build/lib/lean/LTI
-          for f in LTI.lean LTI/MPS.lean LTI/Chain.lean LTI/Kraus.lean LTI/Transfer.lean LTI/PerronMinorization.lean LTI/InjectiveGram.lean LTI/PerronMaximum.lean LTI/PerronCompact.lean LTI/PerronExistence.lean LTI/PerronSeries.lean LTI/PerronSeriesBound.lean LTI/PerronWeighted.lean LTI/PerronExtension.lean LTI/PerronUnblock.lean LTI/PerronTransferBridge.lean LTI/PerronAssembly.lean LTI/PerronWhitening.lean LTI/Intertwine.lean LTI/BlockProjection.lean LTI/PerronMass.lean LTI/PhysicalSewing.lean LTI/GaugeReset.lean LTI/SewingWindow.lean LTI/BufferedExcitation.lean LTI/FiniteParentGap.lean LTI/SewingGauge.lean LTI/SewnBoundary.lean LTI/WindowSupport.lean LTI/PeriodicMarginal.lean LTI/SewingLimit.lean LTI/LocalMoment.lean LTI/ParentIntersection.lean LTI/ParentSupport.lean LTI/RelativeSelection.lean LTI/BondContext.lean LTI/ParentWordSupport.lean LTI/ParentHamiltonian.lean LTI/ParentWindowGap.lean LTI/RelativeCompactness.lean LTI/ConvergenceAssembly.lean LTI/ExactSDP.lean LTI/SDPCone.lean LTI/SDPTraceDual.lean LTI/SDPAlternative.lean LTI/SDPStrongDual.lean LTI/PeriodicCertificate.lean LTI/PeriodicGroundLimit.lean LTI/SewingEnergyAssembly.lean LTI/PeriodicRayleigh.lean LTI/PhysicalPeriodicBond.lean LTI/FiniteCorrelation.lean LTI/PeriodicRingIndex.lean LTI/CenteredMPSSupport.lean LTI/SewingParentSupport.lean LTI/LocalEmbedding.lean LTI/PeriodicSDPBridge.lean LTI/PhysicalLTIMoments.lean LTI/LocalExcitationAssembly.lean LTI/ExcitationLimit.lean LTI/SewingCollar.lean LTI/ActualSDP.lean LTI/ActualSewingBounds.lean LTI/WhitenedMassSchedule.lean LTI/PhysicalOptimumBounds.lean LTI/CollarChannel.lean LTI/IntervalGeometry.lean LTI/SewnWordGeometry.lean LTI/SewnEndpointGeometry.lean LTI/RingHamiltonianGeometry.lean LTI/PeriodicTraceGround.lean LTI/PhysicalSeamBounds.lean LTI/PhysicalGroundIdentification.lean LTI/AllLengthRelative.lean LTI/HierarchyMonotonicity.lean LTI/NormalizedGroundBridge.lean LTI/PeriodicGroundRestriction.lean LTI/PhysicalRayleighBridge.lean LTI/PhysicalRayleighUpper.lean LTI/LocalGapLower.lean LTI/LocalTestExistence.lean LTI/SeamDecomposition.lean LTI/PhysicalConvergence.lean LTI/PhysicalSpectralData.lean LTI/PhysicalSewnMomentLimit.lean LTI/SewnChannelCoordinates.lean LTI/SpectralConvergenceBridge.lean LTI/FixedWindowCoordinates.lean LTI/PhysicalWindowDefect.lean LTI/PhysicalSeamIdentity.lean LTI/RawMomentLimits.lean LTI/PhysicalSewnAction.lean LTI/PhysicalSewingInstance.lean LTI/PhysicalRelativeBridge.lean LTI/PhysicalLowerAssembly.lean LTI/NormalizedLowerAssembly.lean LTI/MainConvergence.lean; do
+          cp lean-audit-prefix.log lean-audit.log
+          while IFS= read -r f; do
             lake env lean -o ".lake/build/lib/lean/${f%.lean}.olean" "$f" 2>&1 | tee -a lean-audit.log || status=1
-          done
+          done < .lti-audit/tail-files.txt
           test "$status" -eq 0
           if grep -Eq 'sorryAx|declaration uses .sorry.|error:' lean-audit.log; then exit 1; fi
           python3 - <<'PY'
           import re
-          s = open('lean-audit.log').read()
-          reports = re.findall(r"^'(LTI\.[^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)\s*$", s, re.M)
           from pathlib import Path
+          s = Path('lean-audit.log').read_text()
+          reports = re.findall(r"^'(LTI\.[^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)\s*$", s, re.M)
           expected = set()
           for file in [Path('LTI.lean'), *Path('LTI').glob('*.lean')]:
               expected.update(re.findall(r'^#print axioms (LTI\.\S+)', file.read_text(), re.M))
@@ -57,3 +128,4 @@ jobs:
         with:
           name: scalar-lean-audit
           path: lean-audit.log
+          if-no-files-found: warn

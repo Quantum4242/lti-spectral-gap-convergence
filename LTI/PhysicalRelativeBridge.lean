@@ -23,6 +23,14 @@ variable {d D : Type*} [Fintype d] [DecidableEq d] [Fintype D] [DecidableEq D]
 set_option maxHeartbeats 8000000
 abbrev Mat (X Y : Type*) := Matrix X Y ℂ
 
+-- Changing an interval offset transports its dependent endpoint proof as
+-- well. The equality is between matrices of the same fixed volume.
+private theorem intervalOffset {n l j k : ℕ} (e : j=k)
+    (hj : j+l≤n) (hk : k+l≤n) (F : Op d l) :
+    intervalLift n l j hj F=intervalLift n l k hk F := by
+  subst k
+  rfl
+
 /-- Exact input pairing for an arbitrary retained interior observable. -/
 theorem retainedEnergy (m s : ℕ) (rho : Op d (2*(m+s+1)+1)) (F : Op d (2*s+3)) :
     energy (rho.submatrix (oldOdd m s) (oldOdd m s))
@@ -34,8 +42,12 @@ theorem retainedEnergy (m s : ℕ) (rho : Op d (2*(m+s+1)+1)) (F : Op d (2*s+3))
   rw [he]
   have hc := LTI.IntervalGeometry.centeredIntervalValue (m+s+1) (s+1) (by omega) rho F
   have hm : m+s+1-(s+1)=m := by omega
-  rw [hm] at hc
-  exact hc.symm
+  have hshift : intervalLift (2*(m+s+1)+1) (2*s+3) (m+s+1-(s+1)) (by omega) F =
+      intervalLift (2*(m+s+1)+1) (2*s+3) m (by omega) F :=
+    intervalOffset hm _ _ F
+  have hh : expectation (centeredRestriction (m+s+1) rho (s+1)) F =
+      expectation rho (intervalLift (2*(m+s+1)+1) (2*s+3) (m+s+1-(s+1)) (by omega) F) := hc
+  exact (hh.trans (congrArg (expectation rho) hshift)).symm
 
 noncomputable def collarDefect (m s : ℕ) (Q : Op d (2*s+3)) : Op d (2*(m+s+2)+1) :=
   collarA (2*(m+s+1)+1) (intervalLift (2*(m+s+1)+1) (2*s+3) m (by omega) Q)
@@ -96,33 +108,40 @@ theorem collarDefectGround (h : Mat (d × d) (d × d)) (ω : CenteredFamily d)
   have hp : C.PosSemidef := LTI.PhysicalPeriodicBond.localPositive e Q hQ
   have hc := LTI.PhysicalSeamBounds.embedOrder e Q 1 hQc
   rw [LTI.PhysicalSeamBounds.embedOne] at hc
-  have hres : centeredRestriction (m+s+2) (ω (m+s+2)) (s+1) = ω (s+1) := by
-    have hall : ∀ N j : ℕ, j≤N → centeredRestriction N (ω N) j=ω j := by
+  have hres : centeredRestriction (m+s+2) (Matrix.of (ω (m+s+2))) (s+1) =
+      Matrix.of (ω (s+1)) := by
+    have hall : ∀ N j : ℕ, j≤N →
+        centeredRestriction N (Matrix.of (ω N)) j=Matrix.of (ω j) := by
       intro N
       induction N with
       | zero =>
         intro j hj
         have he : j=0 := by omega
         subst j
-        exact LTI.Chain.centeredRestrictionTop 0 (ω 0)
+        exact LTI.Chain.centeredRestrictionTop 0 (Matrix.of (ω 0))
       | succ N ih =>
         intro j hj
         by_cases he : j=N+1
         · subst j
-          exact LTI.Chain.centeredRestrictionTop (N+1) (ω (N+1))
-        · have hcons : LTI.Chain.centerTrace N (Matrix.of (ω (N+1)))=Matrix.of (ω N) := hω.1.2 N
-          calc
-            centeredRestriction (N+1) (ω (N+1)) j =
-                centeredRestriction N (LTI.Chain.centerTrace N (ω (N+1))) j :=
-              LTI.Chain.centeredRestrictionBelow N j (ω (N+1)) (by omega)
-            _ = centeredRestriction N (ω N) j :=
-              congrArg (fun R : Op d (2*N+1) => centeredRestriction N R j) hcons
-            _ = ω j := ih j (by omega)
+          exact LTI.Chain.centeredRestrictionTop (N+1) (Matrix.of (ω (N+1)))
+        · have hcons : LTI.Chain.centerTrace N (Matrix.of (ω (N+1)))=Matrix.of (ω N) :=
+            hω.1.2 N
+          have he1 := LTI.Chain.centeredRestrictionBelow N j (Matrix.of (ω (N+1))) (by omega)
+          have he2 := congrArg (fun R : Op d (2*N+1) => centeredRestriction N R j) hcons
+          exact he1.trans (he2.trans (ih j (by omega)))
     exact hall _ _ (by omega)
-  have hv := LTI.IntervalGeometry.centeredIntervalValue (m+s+2) (s+1) (by omega) (ω (m+s+2)) Q
+  let rho := Matrix.of (ω (m+s+2))
+  have hv := LTI.IntervalGeometry.centeredIntervalValue (m+s+2) (s+1) (by omega) rho Q
   have hj : m+s+2-(s+1)=m+1 := by omega
-  rw [hres,hj,hz] at hv
-  have hzero : energy (Matrix.of (ω (m+s+2))) C=0 := hv.symm
+  have hshift : intervalLift (2*(m+s+2)+1) (2*s+3) (m+s+2-(s+1)) (by omega) Q=C :=
+    intervalOffset hj _ _ Q
+  have hval : expectation (centeredRestriction (m+s+2) rho (s+1)) Q =
+      expectation rho (intervalLift (2*(m+s+2)+1) (2*s+3) (m+s+2-(s+1)) (by omega) Q) := hv
+  have hz' : expectation (Matrix.of (ω (s+1))) Q=0 := hz
+  have hleft : expectation (centeredRestriction (m+s+2) rho (s+1)) Q=0 :=
+    (congrArg (fun R : Op d (2*s+3) => expectation R Q) hres).trans hz'
+  have hzero : energy rho C=0 :=
+    (hval.trans (congrArg (expectation rho) hshift)).symm.trans hleft
   have hρ := (LTI.Chain.positiveIffPSD _).mp (hω.1.1 (m+s+2)).1
   exact ⟨hp,hc,LTI.LocalGapLower.psdZeroPair _ C hρ hp hzero⟩
 
