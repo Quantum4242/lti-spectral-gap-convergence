@@ -28,7 +28,7 @@ theorem appendAt {l r : ℕ} (x : Word d l) (y : Word d r) (i : Fin (l+r)) :
     conv_lhs => rw [he,Fin.append_right]
 
 theorem consAt {l : ℕ} (a : d) (x : Word d l) (i : Fin (l+1)) :
-    Fin.cons a x i = if h : i.val=0 then a else x ⟨i.val-1,by omega⟩ := by
+    Fin.cons (α := fun _ : Fin (l+1) => d) a x i = if h : i.val=0 then a else x ⟨i.val-1,by omega⟩ := by
   by_cases h : i.val=0
   · rw [dif_pos h]
     have he : i=0 := Fin.ext h
@@ -38,7 +38,7 @@ theorem consAt {l : ℕ} (a : d) (x : Word d l) (i : Fin (l+1)) :
     conv_lhs => rw [he,Fin.cons_succ]
 
 theorem snocAt {l : ℕ} (x : Word d l) (a : d) (i : Fin (l+1)) :
-    Fin.snoc x a i = if h : i.val<l then x ⟨i.val,h⟩ else a := by
+    Fin.snoc (α := fun _ : Fin (l+1) => d) x a i = if h : i.val<l then x ⟨i.val,h⟩ else a := by
   by_cases h : i.val<l
   · rw [dif_pos h]
     have he : i=(⟨i.val,h⟩ : Fin l).castSucc := by apply Fin.ext; rfl
@@ -73,6 +73,7 @@ theorem seamRegroup (m r : ℕ) (a b : d) (l rr : Word d m) (u w : Word d 1) (q 
       (Fin.append l u) = wordCast _ (Fin.append
         (Fin.append (rightEnd m w rr b) q) (leftEnd m a l u))
   funext i
+  simp only [wordCastAt]
   have hi := i.isLt
   unfold seamSize at hi
   have hparts : i.val < 1 ∨
@@ -85,8 +86,7 @@ theorem seamRegroup (m r : ℕ) (a b : d) (l rr : Word d m) (u w : Word d 1) (q 
   rcases hparts with h₁ | ⟨ha2,hb2⟩ | ⟨ha3,hb3⟩ | ⟨ha4,hb4⟩ | ⟨ha5,hb5⟩ | ⟨ha6,hb6⟩ | hlast <;>
     simp (disch := omega) only [wordCastAt,rightEnd,leftEnd,appendAt,consAt,snocAt,Fin.val_mk,
       dif_pos,dif_neg] <;>
-    try rfl <;>
-    first | (congr 1 <;> apply Fin.ext <;> omega) | (congr 1 <;> apply Subsingleton.elim)
+    first | rfl | (congr 1 <;> apply Fin.ext <;> omega) | (congr 1 <;> apply Subsingleton.elim)
 
 theorem collarRegroup (m s : ℕ) (a b : d) (l rr : Word d m) (u w : Word d 1)
     (x : Word d (2*s+1)) :
@@ -96,6 +96,7 @@ theorem collarRegroup (m s : ℕ) (a b : d) (l rr : Word d m) (u w : Word d 1)
     (Fin.append w rr))) b) = wordCast _ (Fin.append
       (Fin.append (leftEnd m a l u) x) (rightEnd m w rr b))
   funext i
+  simp only [wordCastAt]
   have hi := i.isLt
   have hparts : i.val < 1 ∨
       (1 ≤ i.val ∧ i.val < m+1) ∨
@@ -107,8 +108,7 @@ theorem collarRegroup (m s : ℕ) (a b : d) (l rr : Word d m) (u w : Word d 1)
   rcases hparts with h₁ | ⟨ha2,hb2⟩ | ⟨ha3,hb3⟩ | ⟨ha4,hb4⟩ | ⟨ha5,hb5⟩ | ⟨ha6,hb6⟩ | hlast <;>
     simp (disch := omega) only [wordCastAt,rightEnd,leftEnd,appendAt,consAt,snocAt,Fin.val_mk,
       dif_pos,dif_neg] <;>
-    try rfl <;>
-    first | (congr 1 <;> apply Fin.ext <;> omega) | (congr 1 <;> apply Subsingleton.elim)
+    first | rfl | (congr 1 <;> apply Fin.ext <;> omega) | (congr 1 <;> apply Subsingleton.elim)
 
 def oneWord : Word d 1 ≃ d where
   toFun u := u 0
@@ -133,6 +133,7 @@ theorem oldInteriorRegroup (m s : ℕ) (l rr : Word d m) (u w : Word d 1)
   change wordCast _ (Fin.append (Fin.append (Fin.append l u) x) (Fin.append w rr)) =
     wordCast _ (Fin.append (Fin.append l (Fin.cons (u 0) (Fin.snoc x (w 0)))) rr)
   funext i
+  simp only [wordCastAt]
   have hi := i.isLt
   have hparts : i.val < m ∨
       (m ≤ i.val ∧ i.val < m+1) ∨
@@ -142,8 +143,7 @@ theorem oldInteriorRegroup (m s : ℕ) (l rr : Word d m) (u w : Word d 1)
   rcases hparts with h₁ | ⟨ha2,hb2⟩ | ⟨ha3,hb3⟩ | ⟨ha4,hb4⟩ | hlast <;>
     simp (disch := omega) only [wordCastAt,rightEnd,leftEnd,appendAt,consAt,snocAt,Fin.val_mk,
       dif_pos,dif_neg] <;>
-    try rfl <;>
-    first | (congr 1 <;> apply Fin.ext <;> omega) | (congr 1 <;> apply Subsingleton.elim)
+    first | rfl | (congr 1 <;> apply Fin.ext <;> omega) | (congr 1 <;> apply Subsingleton.elim)
 end LTI.FixedWindowCoordinates
 
 #print axioms LTI.FixedWindowCoordinates.appendAt
