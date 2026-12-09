@@ -1,12 +1,20 @@
-# Completeness of the LTI spectral-gap hierarchy for injective matrix product state chains
+# Limits of LTI spectral-gap certification and completeness for injective matrix product state chains
 
-**Manuscript for release review · 9 December 2026**
+**v0.2 narrative revision · 9 December 2026**
+
+The typeset manuscripts are the canonical versions: [English](paper/paper-en.tex) and [中文](paper/paper-zh.tex). This Markdown exposition preserves the detailed analytical proof and includes the classical obstructions.
 
 The exact finite-matrix convergence theorem is kernel-verified in Lean 4.36.0 at commit `2f9694a7b43c2259c48684ecf829846bacc5e505` (893/893 strict axiom reports). This revised analytical exposition is prepared for independent review; it is not yet a journal submission or a claim of priority. A subsequent clean project rebuild independently recompiled all project sources and passed the same 893-name audit.
 
 ## Abstract
 
-We study the unrestricted local translation-invariant semidefinite hierarchy introduced by Rai et al. for lower certification of spectral gaps of frustration-free spin chains. For a nearest-neighbour interaction whose infinite frustration-free state is unique and represented by an eventually injective matrix product state, we give a buffered-sewing argument relating arbitrary positive locally translation-invariant dual matrices to finite-support excitations of periodic MPS vectors. A compactness argument controls the expectation of a standard parent projector by the original interaction, even when the original finite open-chain kernels are larger than the MPS support. Whitening the endpoint block maps then yields asymptotically sharp second-moment bounds. We prove convergence to a local variational gap, including the case in which this gap is zero, without assuming the existence of the periodic gap limit. In particular, it addresses the positive-gap injective-MPS case of the completeness question.
+Rai et al. introduced an increasing-locality semidefinite hierarchy for spectral-gap certification and asked whether the bounds converge to the actual thermodynamic gap. In the convention of the least strictly positive periodic eigenvalue, universal convergence fails already for classical nearest-neighbour interactions: an Ising chain has gap 2 and certificate optimum 1, and a cyclic q-state model has gap 1 and optimum 1/q. These examples have multiple infinite frustration-free states and do not satisfy the uniqueness hypothesis of catalogue problem 058. We then establish convergence in the unique injective-MPS class under the explicit tensor hypotheses below. The unrestricted SDP optima and the periodic gaps converge to the same local variational gap without an assumed positive periodic limit. Buffered sewing, relative energy comparison on unnormalized positive LTI matrices, and endpoint whitening provide the proof. The positive theorem is kernel-verified; the classical obstructions are direct analytical calculations outside the 893-name audit.
+
+## Introduction
+
+Section 5 of Rai et al. [1] distinguishes detecting a positive gap at a finite hierarchy level from converging to the true gap. We study the latter. Local certificates cannot automatically enforce global constraints on defects: a periodic Ising configuration must have an even number of domain walls, while a local interval permits a single wall. Distant walls are invisible to the truncated anticommutator sum. The classical examples below motivate the narrower uniqueness and injective-MPS hypotheses of [4], rather than supplying counterexamples to [4].
+
+A separate question is obtaining rigorous lower bounds on canonical MPS parent Hamiltonians, studied for example in [6]. The present theorem concerns the actual interaction, and does not identify its open-chain kernels with the canonical MPS support. The uncle-Hamiltonian construction in [7] illustrates why specifying an MPS ground state does not by itself determine the excitation spectrum of compatible interactions. The key new proof obstacle here is the unbounded trace of feasible positive LTI dual matrices normalized by their interaction energy. Relative parent-energy control via buffered sewing and compactness removes this obstruction; endpoint whitening yields a sharp second-moment estimate. The periodic upper bound and the SDP lower bound then meet at the local variational quantity.
 
 ## 1. Setting and statement
 
@@ -69,7 +77,31 @@ $$
 \tag{2}
 $$
 
-## 3. MPS input and periodic local limits
+## 3. Classical obstructions to universal convergence
+
+For fixed locality n ≥ 5, summing the feasible primal inequality over a sufficiently large periodic ring cancels its coboundary and gives
+
+$
+Q_{n,N}(\gamma)=\sum_{i=1}^N\left(h_i^2+\sum_{s=1}^{n-3}\{h_i,h_{i+s}\}-\gamma h_i\right)\succeq0.
+$
+
+**Ising chain.** Let $h=(I-Z\otimes Z)/2$. The diagonal energies count domain walls, which occur in even numbers on a ring. Two walls are attainable for N ≥ 2, hence $\Delta_N=2$. For every fixed n choose a sufficiently large ring with exactly two walls separated in both cyclic directions by more than n−3 bonds. The expectation of Q is $2-2\gamma$, so $\gamma_n\le1$. Conversely $h_i^2=h_i$ and all pair products are positive, hence $Y=0,\gamma=1$ is feasible. Thus $\gamma_n=1$ at every considered level while the periodic limit is 2.
+
+**Arbitrarily small relative certificate.** Fix q ≥ 3 and use the diagonal interaction
+
+$
+w(a,b)=\begin{cases}
+0&b=a,\\
+1/q&b=a+1\pmod q,\\
+1&\text{otherwise},
+\end{cases}\qquad a,b\in\mathbb Z/q\mathbb Z.
+$
+
+A nonzero periodic energy is at least 1: either a unit-energy bond occurs or the number of forward steps is a positive multiple of q. For N ≥ q a ring with exactly q forward steps attains energy 1. For fixed locality, separate all q forward steps by more than n−3 bonds cyclically. Their Q expectation is $1/q-\gamma$, forcing $\gamma_n\le1/q$. Since $h^2\succeq h/q$ and every product is diagonal and positive, $Y=0,\gamma=1/q$ is feasible. Consequently $\gamma_n=1/q$ for all n ≥ 5, whereas $\lim_N\Delta_N=1$.
+
+Each example has distinct constant-product infinite frustration-free states, so neither violates the unique-state assumption of Theorem 1. These are exact elementary analytical proofs, not new Lean audit items; no separate priority claim is made. They refute universal convergence in the periodic-gap convention, not universal finite-level positive-gap detection.
+
+## 4. MPS input and periodic local limits
 
 For a word $\mathbf s$ of length $t$, put $A^{\mathbf s}=A^{s_1}\cdots A^{s_t}$. The block map $V_t:\mathbb C^D\otimes\mathbb C^D\to(\mathbb C^p)^{\otimes t}$ has columns
 
@@ -87,7 +119,7 @@ For clarity, the first two assertions follow from the same transfer limit, which
 
 Every internal $h_i$ annihilates $S_t$ for sufficiently long $t$, by positivity and the support of the FF marginal. The same is true of any fully supported parent term $q_i$, by the block tensor factorization. In particular the periodic trace vector is FF for large $N$: expand it across a local interval as a linear combination of its MPS block columns. Translation invariance also treats the periodic seam. Write $\Omega_N=\Phi_N/\|\Phi_N\|$.
 
-## 4. Local excitation inequalities and the periodic upper bound
+## 5. Local excitation inequalities and the periodic upper bound
 
 For fixed local $B$, write $\psi_N=B\Omega_N$ and let
 
@@ -127,7 +159,7 @@ $$
 \tag{6}
 $$
 
-## 5. Buffered sewing and relative energy comparison
+## 6. Buffered sewing and relative energy comparison
 
 Choose a parent range $k$ and a fixed $m$ large enough for the MPS block inverse at length $m$ and the parent intersection property at length $m+1$. Take odd input size $n=2(m+s+1)+1$ and retained interval $I$ of length $2s+3=n-2m$. Insert a buffer of length $r+2$ so the ring is ordered first block, interior, last block, buffer. The two sites of the buffer adjacent to the old input form a one-site collar on each side of that input; its other $r$ sites lie outside the collar. This convention agrees with `PhysicalSewnAction`, `RawMomentLimits` and `PhysicalRelativeBridge`.
 
@@ -198,7 +230,7 @@ $$
 
 First prove the comparison on odd input sizes as used above. If it fails at arbitrarily large odd sizes, choose arbitrarily large odd $n$ and positive LTI matrices violating comparison with constant $n^2$, rescaled to $\operatorname{Tr}(\rho_n q_1)=1$, so that $\epsilon_n=\operatorname{Tr}(\rho_n h_1)<n^{-2}$. (Restriction of LTI marginals preserves both expectations, so comparison at one finite level propagates to all larger levels.) Let $\tau_n=X(\rho_n)_I X$ be the compressed interior marginal. Every $h_i$ and $q_i$ fully inside the interior annihilates $S_{|I|}$; thus their expectations in $\tau_n$ remain $\epsilon_n$ and $1$, respectively. In particular $1\le\operatorname{Tr}\tau_n$, since $q_i\preceq I$. By (12), $\operatorname{Tr}\tau_n\le (bL_n\epsilon_n+B_m)/(ag)$, uniformly bounded. The normalized compressed states, on growing centered intervals, have a convergent diagonal subsequence of marginals. Every fixed $h_i$ has zero expectation in the limiting infinite state while a fixed parent projector $q_i$ has strictly positive expectation. This contradicts uniqueness of $\omega$, since $\omega(q_i)=0$. This proves the lemma on odd sizes. Restricting an LTI matrix of even size to the preceding odd interval preserves both fixed-range expectations; hence the same eventual bound extends to all sizes. No LTI condition on the compressed states or a trace bound on the original dual matrices is needed.
 
-## 6. Whitening and second moments
+## 7. Whitening and second moments
 
 Choose fixed invertible endpoint matrices $T_L,T_R$ such that
 
@@ -283,7 +315,7 @@ $$
 
 This proves Theorem 1 in the remaining case. The proof is qualitative; quantitative rates are deferred to a later version.
 
-## 7. Formal verification and scope
+## 8. Formal verification and scope
 
 The theorem in this manuscript is accompanied by a complete finite-matrix Lean development. The following table maps the principal analytical statements to the certified source modules. All modules refer to the same proof-source commit, not to a mixture of development snapshots.
 
@@ -303,9 +335,13 @@ The theorem in this manuscript is accompanied by a complete finite-matrix Lean d
 
 The accepted audit on 9 December 2026 checked 893 distinct declared axiom reports with only propext, Classical.choice and Quot.sound allowed. See [VERIFICATION_893.md](VERIFICATION_893.md) and the [successful build](https://github.com/Quantum4242/lti-spectral-gap-convergence/actions/runs/48259298957). The accepted build reused 870 previously compiled declarations with identical source and dependency fingerprint and freshly compiled the final 23. A subsequent [clean project rebuild](https://github.com/Quantum4242/lti-spectral-gap-convergence/actions/runs/48261002709) freshly compiled all project modules and passed all 893 reports; see the archived declaration list in `audit/axioms-clean.tsv`.
 
-The original literature asks about a broader class of frustration-free spin systems. Here the explicit injection and FF uniqueness hypotheses are essential to the argument. We have not established completeness of the modified, restricted numerical certification program of Appendix D of [1], or an effective convergence rate. The formal theorem uses arbitrary complex matrices, not an algorithm for exact certificates over a specified algebraic number field. Its conclusion concerns the exact mathematical optimum of the unrestricted program, rather than finite-precision numerical outputs.
+The original literature asks about a broader class of frustration-free spin systems. Section 3 gives classical counterexamples to universal convergence under the periodic-gap convention. Here the explicit injection and FF uniqueness hypotheses are essential to the argument. We have not established completeness of the modified, restricted numerical certification program of Appendix D of [1], or an effective convergence rate. The formal theorem uses arbitrary complex matrices, not an algorithm for exact certificates over a specified algebraic number field. Its conclusion concerns the exact mathematical optimum of the unrestricted program, rather than finite-precision numerical outputs.
 
 A targeted literature screen on 9 December 2026 retrieved the original open question and catalogue statement, and distinguished the different finite-system NPA hierarchy of [5]. It did not identify a prior proof of this exact LTI thermodynamic convergence statement. This is not exhaustive and does not establish priority. Independent review should include the state-class correspondence, the exact SDP normalization and cutoff, the reset gauge and cyclic ordering, the fixed-operator representation, and the order of limits. All quantitative extensions remain outside the release scope.
+
+## Conclusion
+
+The classical obstructions show why increasing locality alone does not recover all global excitation constraints. Under the unique injective-MPS assumptions, relative energy control and whitened sewing instead force the sharp asymptotic lower bound, and the periodic Rayleigh upper bound yields the common limit. The result answers the specified qualitative convergence question, not universal gap detection or effective convergence rates. The positive theorem alone is covered by the 893-name audit.
 
 ## AI assistance
 
@@ -318,3 +354,5 @@ This work was researched with the assistance of Codex.
 3. J. I. Cirac, D. Pérez-García, N. Schuch, F. Verstraete, *Matrix product states and projected entangled pair states: Concepts, symmetries, theorems*, Rev. Mod. Phys. **93**, 045003 (2021), especially the parent-Hamiltonian and transfer-matrix discussion. [DOI](https://doi.org/10.1103/RevModPhys.93.045003).
 4. Physics Open Problems, catalogue #058, *Completeness of the local translation-invariant spectral-gap SDP in one dimension*, [pinned problem statement](https://github.com/jgmcm/problems/blob/6eea3514ab25dc2c3f19bc7bebbd80aef7066ce4/catalogue/problems/058_lti_sdp_gap_hierarchy_completeness.txt), provisional status check 20 July 2026.
 5. S. Rao, *A convergent hierarchy of spectral gap certificates for qubit Hamiltonians*, [arXiv:2510.08427v2](https://arxiv.org/abs/2510.08427v2) (first posted 9 October 2025; revised 2 October 2026; related finite-system hierarchy).
+6. M. Á. Rozmán, A. Molnár and N. Schuch, *Lower Bounds on Spectral Gaps of Parent Hamiltonians via Tensor Networks*, [arXiv:2607.19078](https://arxiv.org/abs/2607.19078) (2026).
+7. C. Fernández-González, N. Schuch, M. M. Wolf, J. I. Cirac and D. Pérez-García, *Frustration free gapless Hamiltonians for Matrix Product States*, [arXiv:1210.6613](https://arxiv.org/abs/1210.6613) (2012).

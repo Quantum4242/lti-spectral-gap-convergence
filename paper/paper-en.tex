@@ -1,0 +1,263 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=27mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,newtxtext,newtxmath}
+\usepackage{microtype,booktabs,hyperref,xurl,tikz}
+\usetikzlibrary{arrows.meta,decorations.pathreplacing,positioning}
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue}
+\setlength{\parskip}{3pt}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\im}{\operatorname{im}}
+\newcommand{\id}{\mathbb I}
+\newcommand{\E}{\mathcal E}
+\newcommand{\code}[1]{\nolinkurl{#1}}
+\setlength{\emergencystretch}{3em}
+\title{Limits of LTI spectral-gap certification and completeness for injective matrix product state chains}
+\author{}
+\date{9 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+Rai et al. introduced a hierarchy of local translation-invariant (LTI) semidefinite programs for certifying spectral gaps of frustration-free spin systems and left open whether the optimal bounds converge to the true gap. We exhibit the obstruction already in classical nearest-neighbour chains: the Ising chain has periodic gap $2$ but LTI optimum $1$ at every level, and a family with $q$ local states has periodic gap $1$ but optimum $1/q$. These examples have multiple infinite frustration-free states. We then prove completeness for the class with a unique infinite frustration-free state and an injective matrix product state (MPS) tensor: the unrestricted LTI optima $\gamma_n$ and the least strictly positive periodic eigenvalues $\Delta_N$ satisfy $\lim_n\gamma_n=\lim_N\Delta_N=g$, with $g$ the local variational gap, without assuming that the periodic gap limit exists. The proof combines buffered sewing, relative parent-energy control for unnormalized LTI matrices, and asymptotically isometric endpoint maps. The positive convergence theorem is verified in Lean 4.36.0; the motivating classical examples are proved directly.
+\end{abstract}
+\noindent\textbf{Keywords:} spectral gap; semidefinite programming; matrix product states; frustration-free spin chains; formal verification
+\section{Introduction}
+Rigorous lower bounds on many-body spectral gaps are central to the study of quantum phases and to the certification of quantum algorithms. Finite-size criteria and martingale estimates provide important ways of establishing a positive gap. Rai et al.~\cite{rai} place such bounds within an increasing-locality semidefinite programming hierarchy. Its Section~5 separates two questions: whether a positive gap is detected at some finite level, and whether the certified lower bounds approach the actual thermodynamic gap. We address the second question for one-dimensional frustration-free nearest-neighbour chains. In this paper the periodic gap is measured above the entire zero-energy eigenspace.
+
+Increasing the locality of a certificate need not recover a global excitation constraint. Consider the ferromagnetic Ising chain with local term $(\id-Z\otimes Z)/2$. A periodic spin configuration must have an even number of domain walls, whereas a local interval can contain a single wall. The least nonzero periodic energy is therefore $2$. At any fixed LTI level a pair of walls can be separated beyond the interaction distances retained in the certificate, giving an upper bound of $1$ on its optimum; the same value is attained by a direct positive certificate. Section~\ref{sec:obstruction} gives this argument and extends it to a $q$-state cyclic model with ratio $1/q$ of certified to actual gap. Both examples have multiple infinite frustration-free states. They disprove universal convergence in the periodic-gap convention, but do not disprove finite-level gap detection.
+
+This obstruction motivates the more specific question recorded as problem 058 of the Physics Open Problems catalogue~\cite{catalogue}: does convergence hold when the infinite ground state is unique and described by an injective MPS? We prove that it does under the precise hypotheses in Section~\ref{sec:main}. Our result goes beyond a lower bound on a standard MPS parent Hamiltonian. Recent work on parent-Hamiltonian gap estimates~\cite{rozman} concerns a different objective: we seek the exact asymptotic value of the SDP for the given interaction $h$. One cannot simply identify the open-chain kernels of $h$ with the canonical MPS support. The uncle-Hamiltonian construction~\cite{uncle} illustrates why a prescribed MPS ground state need not determine the excitation spectrum of every compatible interaction.
+
+The main difficulty is on the dual side: the local consistency constraints and energy normalization $\Tr(\rho h_1)=1$ do not bound $\Tr\rho$. Thus compactness cannot be applied directly to arbitrary dual matrices. We construct a buffered sewing map that retains an interior interval, joins the endpoint blocks through virtual MPS indices, and controls the added boundary energy by the defect of a fixed parent projection. This yields an eventual relative comparison $\Tr(\rho q_1)\le C\Tr(\rho h_1)$, where $q_1$ is a translate of the canonical parent projector. The comparison follows by compressing onto the complement of the MPS support and using uniqueness of the infinite frustration-free state. Whitening the endpoint block maps then makes the sewing mass distortion approach one. The resulting second-moment estimate gives the sharp lower limit, while a local variational argument gives the periodic upper limit. We obtain both limits without assuming either positivity or existence of the periodic gap limit.
+
+Section~\ref{sec:main} states the theorem; Sections~\ref{sdp} and \ref{sec:obstruction} specify the exact SDP and its classical obstructions. The remaining proof establishes the transfer limits, the sewing estimates, the relative comparison and the matching spectral limits. The convergence theorem is the main result; the classical examples explain why its hypotheses matter. The machine-checked result is distinguished from these elementary analytical examples in Section~\ref{sec:verification}.
+
+\section{Main theorem}\label{sec:main}
+Let the physical space be $\mathbb C^p$ and let $h$ act on two adjacent sites, with $0\ne h\succeq0$ and $h\preceq\id$. Let $A^a\in M_D(\mathbb C)$, $1\le a\le p$, with $D\ge1$. For a word $\mathbf a$ of length $t$, set
+\begin{equation} A^{\mathbf a}=A^{a_1}\cdots A^{a_t},\qquad (V_t)_{\mathbf a,uv}=(A^{\mathbf a})_{uv}. \end{equation}
+Assume $V_k$ is injective for some $k\ge1$ and
+\begin{equation}\label{annihilate} \sum_{a,b}h_{ij,ab}A^aA^b=0\quad\text{for all }i,j.\end{equation}
+Assume there is exactly one infinite frustration-free state $\omega$: equivalently, exactly one consistent family of positive trace-one matrices on centered odd intervals, with zero expectation of every internal translate of $h$. No translation-invariance restriction is imposed in this uniqueness assumption. Uniqueness implies translation invariance of $\omega$.
+
+For a ring of $N\ge2$ sites let $H_N=\sum_{j=1}^N h_j$ with periodic indexing, and let $\Delta_N$ be its least strictly positive eigenvalue. Define
+\begin{align}
+v(B)&=\omega(B^\dagger B)-|\omega(B)|^2,\\
+E(B)&=\sum_{j\in\mathbb Z}\omega(B^\dagger h_j B),\qquad
+ g=\inf_{B\text{ local},\ v(B)>0}\frac{E(B)}{v(B)}.\label{g}
+\end{align}
+Only bonds overlapping the support of $B$ contribute. Subtracting $\omega(B)\id$ leaves the energy unchanged and replaces the mass by $v(B)$. Thus this quotient is the same as the infimum over centered operators supported in odd intervals, as used in Lean. The set of positive-variance tests is nonempty: otherwise the state on a local full matrix algebra would be a character, impossible for $p\ge2$. The case $p=1$ is excluded by nonzero $h$ and frustration freeness.
+
+\begin{theorem}\label{main}
+Under the preceding hypotheses, for the exact unrestricted LTI hierarchy defined in Section~\ref{sdp},
+\begin{equation}\boxed{\lim_{n\to\infty}\gamma_n=\lim_{N\to\infty}\Delta_N=g.}\end{equation}
+\end{theorem}
+In particular, if a positive periodic thermodynamic gap $\Delta$ is known, then $\gamma_n\to\Delta$. The usual injective-MPS ground-state assumption implies \eqref{annihilate}: a sufficiently long FF reduced matrix has support $\im V_t$, so $h_1 V_t=0$ by positivity. Take $t=k+2$; the suffix products of length $k$ span $M_D(\mathbb C)$ by injectivity. Consequently each matrix on the left of \eqref{annihilate} annihilates the identity. A unique infinite ground state, understood among all infinite ground states, implies uniqueness among FF states because every FF state satisfies the nonnegative local energy form of ground-state stability. These are the stated interpretation steps relating the conventional hypotheses of problem 058 to the finite-matrix theorem; they are not a claim of a separate formalization of general operator-algebraic ground-state theory.
+
+\section{The exact LTI program}\label{sdp}
+Let $n$ be the number of sites. For $n\ge5$ define
+\begin{equation} C_n=h_1^2+\sum_{s=1}^{n-3}\{h_1,h_{1+s}\},\qquad \{X,Y\}=XY+YX.\end{equation}
+This is the nearest-neighbour cutoff of the unrestricted program in \cite{rai}, Eqs.~(9)--(12). The primal supremum and exact dual infimum are
+\begin{align}
+\gamma_n&=\sup\{\gamma\in\mathbb R:C_n-\gamma h_1+\id\otimes Y-Y\otimes\id\succeq0,\ Y=Y^\dagger\},\label{primal}\\
+&=\inf\{\Tr(\rho C_n):\rho\succeq0,\ \Tr_1\rho=\Tr_n\rho,\ \Tr(\rho h_1)=1\}.\label{dual}
+\end{align}
+Here $Y$ acts on $n-1$ sites. In particular $\Tr\rho$ is not prescribed. The equality of values follows from strict dual feasibility (the identity normalized by the trace of the embedded $h_1$) and boundedness: $h^2\preceq h$, $\{h_1,h_2\}\succeq-h_1^2-h_2^2$, and disjoint terms are positive. The dual objective is bounded below by $-1$. These finite-dimensional duality and attainment steps are established in \code{ActualSDP.actualStrongDuality}.
+
+Summing a primal certificate over a sufficiently large ring cancels the two $Y$ translates. The omitted terms in $H_N^2$ are products of disjoint positive interactions. Thus $H_N^2-\gamma H_N\succeq0$, and testing a positive-energy eigenvector proves
+\begin{equation}\label{sound} \gamma_n\le\liminf_{N\to\infty}\Delta_N.\end{equation}
+The Lean level index is $n-1$ (operator dimension $n$ sites), and the periodic index is $N-2$. The additional disjoint pair at separation $n-2$ in the alternative cutoff of \cite{rai}, Eq.~(17), can only increase the dual infimum; periodic soundness still bounds it above. The proof therefore gives the same limit for that alternative unrestricted cutoff. The additional restrictions of Appendix D of \cite{rai} are not considered.
+
+\section{Classical obstructions to universal convergence}\label{sec:obstruction}
+We first analyze the unrestricted hierarchy without imposing the unique-state assumption of Theorem~\ref{main}. For a fixed $n$, summing a feasible primal inequality on a sufficiently large ring gives
+\begin{equation}\label{trunc-obstruction}
+Q_{n,N}(\gamma)=\sum_{i=1}^N\left(h_i^2+\sum_{s=1}^{n-3}\{h_i,h_{i+s}\}-\gamma h_i\right)\succeq0.
+\end{equation}
+This is a necessary condition even before comparing the certificate with the full square $H_N^2$.
+
+\paragraph{Ising domain walls.} Let $h=(\id-Z\otimes Z)/2$. The diagonal energies of $H_N$ count domain walls. On a ring the count is even, and a configuration with two walls exists, so $\Delta_N=2$ for $N\ge2$. For fixed $n$, take a sufficiently large ring with precisely two walls separated by more than $n-3$ bonds in both directions, as in Fig.~\ref{fig:walls}. The expectation of \eqref{trunc-obstruction} in this basis vector is $2-2\gamma$, giving $\gamma_n\le1$. Conversely $h_i^2=h_i$ and all pair products are nonnegative, so $\gamma=1$, $Y=0$ is feasible. Consequently
+\begin{equation}\label{ising-obstruction}\gamma_n=1\quad(n\ge5),\qquad \lim_N\Delta_N=2.\end{equation}
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=.70cm,y=.72cm,>=Latex]
+\draw[gray!65] (-.5,0)--(15.5,0);
+\foreach \i in {0,...,7}{\fill[blue!65!black] (\i,0) circle(3pt);}
+\foreach \i in {8,...,15}{\fill[orange!80!black] (\i,0) circle(3pt);}
+\foreach \i in {-.5,7.5,15.5}{\draw[red!75!black,very thick] (\i,-.22)--(\i,.22);}
+\draw[<->] (-.5,.57)--node[above,font=\small]{wall separation $>n-3$} (7.5,.57);
+\draw[<->] (7.5,.57)--node[above,font=\small]{wall separation $>n-3$} (15.5,.57);
+\node[font=\small] at (3.5,-.36){$0$ domain};\node[font=\small] at (11.5,-.36){$1$ domain};
+\draw[gray!70,dashed,rounded corners=4pt] (-.5,-.24)--(-.5,-.84)--node[below,font=\small]{identified seam}(15.5,-.84)--(15.5,-.24);
+\end{tikzpicture}
+\caption{Two distant Ising domain walls on a periodic chain drawn with the ring cut at one wall (the two outer red marks represent the same wall). Each wall has energy one; the truncated anticommutator sum cannot couple the walls when their cyclic separations exceed the cutoff. The number of drawn sites is illustrative.}\label{fig:walls}
+\end{figure}
+
+\paragraph{An arbitrarily small relative certificate.} For an integer $q\ge3$, take the diagonal interaction with bond energy
+\begin{equation} w(a,b)=\begin{cases}0,&b=a,\\1/q,&b=a+1\pmod q,\\1,&\text{otherwise},\end{cases}\quad a,b\in\mathbb Z/q\mathbb Z.\end{equation}
+Every positive-energy periodic word either contains a unit-energy bond or has at least $q$ forward steps, since their number must be a positive multiple of $q$. A word making exactly $q$ forward steps realizes total energy $1$ for all $N\ge q$. Hence $\Delta_N=1$. At any fixed $n$ choose a large ring on which the $q$ forward steps are separated by more than $n-3$ bonds cyclically. Equation~\eqref{trunc-obstruction} has expectation $1/q-\gamma$, so $\gamma_n\le1/q$. Since $h^2\succeq h/q$ and disjoint or overlapping products are diagonal and positive, $Y=0$, $\gamma=1/q$ is feasible. Therefore
+\begin{equation}\label{q-obstruction}\gamma_n=1/q\quad(n\ge5),\qquad \lim_N\Delta_N=1.\end{equation}
+The ratio of the certified and periodic gaps can thus be arbitrarily small. The constant configurations provide distinct infinite frustration-free product states in both examples. This is precisely why the examples lie outside problem 058. They identify an obstruction that local consistency alone cannot eliminate; the following proof shows how the unique injective-MPS hypothesis supplies the required control. Equations~\eqref{ising-obstruction} and \eqref{q-obstruction} are direct analytical calculations, not part of the 893-declaration Lean audit. We make no separate priority claim for these examples.
+
+\section{MPS normalization and the upper bound}
+Primitive transfer normalization rescales $A$ so that its transfer radius is one. In conjugate-first indices,
+\begin{equation} \E_{(a,c),(b,d)}=\sum_i\overline{A^i_{ab}}A^i_{cd}.\end{equation}
+The block injection implies convergence of the transfer powers to a rank-one spectral projection with positive definite left and right endpoint factors. Reshuffling its indices gives a positive definite product limit of $V_t^\dagger V_t$. The injective-MPS transfer and intersection mechanisms are standard~\cite{pgv,cirac}; the needed finite-matrix implications are derived in the formal development. In particular, there exist invertible endpoint maps $T_L,T_R$ such that, writing $T=T_L\otimes T_R$ and $W_t=V_tT$,
+\begin{equation}\label{gram} l_t\id\preceq W_t^\dagger W_t\preceq u_t\id,\qquad 0<l_t\le u_t,\qquad l_t,u_t\longrightarrow1\end{equation}
+for all sufficiently large $t$. This is the joint transfer and Gram limit in \code{NormalizedGroundBridge.normalizedJointLimits}.
+
+The unnormalized periodic vector $\Phi_N$ has coefficients $\Tr(A^{\mathbf a})$, norm squared $\Tr(\E^N)\to1$, and by \eqref{annihilate} is annihilated by all bonds. Its fixed-block marginals converge to a consistent infinite FF family, hence to $\omega$. Write $\Omega_N=\Phi_N/\|\Phi_N\|$ for large $N$. For a fixed $B$ the action of $H_N$ on $B\Omega_N$ is supported on the one-site collar of its support: all disjoint bonds annihilate the vector. First and second energy moments therefore converge to $E(B)$ and $E_2(B)=\omega(D_B^\dagger D_B)$, where $D_B=\sum_{j:\,h_j\text{ overlaps }B}h_j B$. Cauchy--Schwarz with the centered vector gives $E(B)^2\le v(B)E_2(B)$. If $v(B)=0$, this forces $E(B)=0$; otherwise $E(B)\ge gv(B)$. In either case,
+\begin{equation}\label{ray} E_2(B)\ge gE(B),\qquad E(B)\ge g\,\omega(B^\dagger X B),\end{equation}
+where $0\preceq X\preceq\id$ is any fixed local observable of zero ground expectation. In the second inequality positivity implies $X$ kills the ground marginal and its expectation is bounded by $v(B)$. Both bounds extend to sums over finitely many local operators. They also hold for the limits of moments formed with the unnormalized $\Phi_N$.
+
+Let $G_N$ project onto the full zero eigenspace of $H_N$. For each fixed local $B$,
+\begin{equation}\label{compression} \|G_N B G_N-\omega(B)G_N\|\longrightarrow0.\end{equation}
+For Hermitian $B$, failure yields normalized zero-energy vectors with local expectations separated from $\omega(B)$. Compactness of finite-dimensional density matrices and a diagonal subsequence on centered intervals produce a consistent infinite FF family, contradicting uniqueness. Real and imaginary parts establish the general case. Equation \eqref{compression} gives $\|(\id-G_N)B\Omega_N\|^2\to v(B)$, since $\Omega_N$ belongs to the zero eigenspace. The Rayleigh quotient of that projected vector proves
+\begin{equation}\label{upper}\limsup_{N\to\infty}\Delta_N\le g.\end{equation}
+No simplicity of the finite periodic ground space is assumed.
+
+\section{Buffered sewing}
+\subsection{Geometry and endpoint maps}
+Choose a fixed sufficiently long odd parent range $k_0$ and write $S_t=\im V_t$, $P_t$ for its orthogonal projection, and $q=\id-P_{k_0}$. The injective block intersection property gives the kernel $S_{m+1}$ of the sum of all translates of $q$ within a fixed sufficiently long $(m+1)$-site interval. Finite dimensionality gives a positive constant $\delta_m$ such that
+\begin{equation}\label{parent} \delta_m(\id-P_{m+1})\preceq \sum_{j=1}^{m+2-k_0}q_j.\end{equation}
+This assertion holds also when the complement is zero. No lower bound on $\delta_m$ uniform in $m$ is needed.
+
+Take odd input length $n=2(m+s+1)+1$, split into two $m$-site endpoints and a retained interval of length $2s+3$, and insert a buffer of length $r+2$ between the right and left endpoints. The two buffer sites adjacent to the old input form its one-site collar. Denote the product support of the first and last $(m+1)$ sites of the input by $P_{\rm end}$. The interior bonds have sum $H_I$ and number $L=n-2m-1$; the $M=2m+2$ bonds connecting or within the old endpoints and crossing the seams have sum $H_\partial$. The remaining bonds are internal to the buffer.
+
+Figure~\ref{fig:sewing} illustrates the cyclic ordering and the two collar sites.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,>=Stealth, every node/.style={inner sep=2pt}]
+\node[anchor=west] at (0,2.4) {Input chain};
+\draw[fill=blue!13] (0,1.45) rectangle (2,2.05); \node at (1,1.75) {$m$};
+\draw[fill=black!5] (2,1.45) rectangle (6.6,2.05); \node at (4.3,1.75) {$2s+3$};
+\draw[fill=blue!13] (6.6,1.45) rectangle (8.6,2.05); \node at (7.6,1.75) {$m$};
+\node at (4.3,1.15) {Retained interval};
+\node[anchor=west] at (0,0.72) {Sewn ring};
+\draw[fill=orange!25] (0,-.3) rectangle (.6,.3); \node at (.3,0) {$c_L$};
+\draw[fill=blue!13] (.6,-.3) rectangle (2.5,.3); \node at (1.55,0) {$m$};
+\draw[fill=black!5] (2.5,-.3) rectangle (6.4,.3); \node at (4.45,0) {$2s+3$};
+\draw[fill=blue!13] (6.4,-.3) rectangle (8.3,.3); \node at (7.35,0) {$m$};
+\draw[fill=orange!25] (8.3,-.3) rectangle (8.9,.3); \node at (8.6,0) {$c_R$};
+\draw[fill=orange!10] (8.9,-.3) rectangle (10.8,.3); \node at (9.85,0) {$B_r$};
+\draw[decorate,decoration={brace,amplitude=4pt,mirror}] (.6,-.36)--(8.3,-.36) node[midway,below=5pt] {old input ($n$)};
+\draw[->,rounded corners=5pt] (10.8,0)--(11.1,0)--(11.1,-1.25)--(-.3,-1.25)--(-.3,0)--(0,0);
+\node[fill=white] at (5.4,-1.25) {cyclic closure};
+\end{tikzpicture}
+\caption{Buffered sewing geometry. The input consists of two endpoint blocks and the retained interval. The buffer is cyclically ordered after the right block and before the left block. Its first and last sites, $c_R$ and $c_L$, form the one-site collar of the old input; the $r$ other buffer sites are denoted by $B_r$. The figure is schematic and not to scale.}\label{fig:sewing}
+\end{figure}
+
+For an explicit construction, let $U=\mathbb C^D\otimes\mathbb C^D$ be the virtual pair space. Reorder the four endpoint virtual indices into outer pair $O=(a,d)$ and inner pair $J=(b,c)$, where the left and right blocks have indices $(a,b)$ and $(c,d)$. Let $W_{\rm in}$ be $W_m\otimes W_m$ with this order, $P$ its image projection, and $G$ the left inverse on the image extended by zero, so $GW_{\rm in}=\id$, $W_{\rm in}G=P$. On $O$ reset the input outer pair using the normalized vector
+\begin{equation} \eta_0=D^{-1}\sum_{a,d} e_{ad}^{O}\otimes e_{da}^{\mathrm{buf}}.\end{equation}
+With whitening, choose $\eta$ to be the normalized inverse image of $\eta_0$ under $T\otimes T$ on these two pairs. Thus $(T\otimes T)\eta=c_0\eta_0$ with $c_0\ne0$. Keep the inner pair unchanged. Let $C_j=|\eta\rangle\langle j|_O\otimes\id_J$ (factor permutations understood), so $\sum_j C_j^\dagger C_j=\id$. Choose any unit vector $\beta\in U$. The good Kraus branches and the complement branch on endpoint space are
+\begin{equation}\label{kraus}
+ K_j=(W_m\otimes W_m\otimes W_{r+2})C_jGP,\qquad
+ K_* v=((\id-P)v)\otimes W_{r+2}\beta,
+\end{equation}
+with output in ring order and identity action on the retained interval. Explicitly, the input column labelled $((a,d),(b,c))$ has coefficient $W_m(\ell,ab)W_m(\mathbf t,cd)$, and the output column labelled $(((a,d),(e,f)),(b,c))$ has coefficient
+\[
+ W_m(\ell,ab)W_m(\mathbf t,cd)W_{r+2}(\mathbf z,ef),
+\]
+where $\ell,\mathbf t,\mathbf z$ are the left, right and buffer words. These are the input/output permutations of \code{PhysicalSewing}. The inverse of the inner-pair gauge is $T_R^{-1}\otimes T_L^{-1}$, in the order $(b,c)$; it cancels against the corresponding inner-pair factors in the output. The outer and buffer factors act on $\eta$ by $T\otimes T$, giving the stated reversed-pair contraction.
+
+\subsection{Mass and annihilation estimates}
+Let $a_{mr}=l_m^2l_{r+2}/u_m^2$, $b_{mr}=u_m^2u_{r+2}/l_m^2$. For any input vector $v$, the sum of squared norms of the good branches lies between $a_{mr}\|Pv\|^2$ and $b_{mr}\|Pv\|^2$: apply the product output Gram bounds and the inverse input Gram bounds to $GPv$, using the reset identity. The complement has mass between $l_{r+2}\|(\id-P)v\|^2$ and $u_{r+2}\|(\id-P)v\|^2$. Because $l_m\le u_m$, the combined inequality is
+\begin{equation}\label{mass} a_{mr}\id\preceq\sum_\nu K_\nu^\dagger K_\nu\preceq b_{mr}\id.\end{equation}
+It holds as well with arbitrary entanglement of the retained interval, since the maps are tensored with identity there.
+
+For the boundary, consider a product of endpoint window MPS columns with any middle vector. The good branch reconnects the exterior virtual indices. In unwhitened coordinates its cyclic-window coefficient is a scalar multiple of
+\begin{equation}\label{contract}\sum_{a,d}(A^t R)_{ud}(B_{r+2})_{da}(L_0 A^i)_{av}=(A^t R B_{r+2} L_0 A^i)_{uv},\end{equation}
+where $L_0,R$ are the endpoint block products, $A^i,A^t$ are the adjacent retained-site tensors, and $B_{r+2}$ is the product over the entire buffer (including the two collar sites). The same contraction follows for the whitened maps from the exact inverse-reset identity and cancellation of the inner gauge factors. Hence the image of $K_j P_{\rm end}$ is in the cyclic MPS support on the window containing the two endpoints, their adjacent retained sites and the buffer. The complement kills $P_{\rm end}$, since each endpoint lies in the endpoint support. Equation \eqref{annihilate} implies $H_\partial K_\nu P_{\rm end}=0$. All buffer-internal bonds kill every branch, since its buffer component belongs to $S_{r+2}$. These identities, including the order of the noncommuting gauge factors, are established in \code{SewingGauge}, \code{SewnBoundary}, and \code{PhysicalSewingInstance.channelBounds}.
+The contraction is illustrated in Figure~\ref{fig:contraction}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small, every node/.style={inner sep=3pt}]
+\node[draw,fill=blue!13,minimum width=2.35cm,minimum height=.8cm] (R) at (1.8,0) {$A^tR$};
+\node[draw,fill=orange!15,minimum width=2.15cm,minimum height=.8cm] (B) at (5.1,0) {$B_{r+2}$};
+\node[draw,fill=blue!13,minimum width=2.35cm,minimum height=.8cm] (L) at (8.4,0) {$L_0 A^i$};
+\draw (R.east)--(B.west) node[midway,above] {$d$};
+\draw (B.east)--(L.west) node[midway,above] {$a$};
+\draw (R.west)--++(-.65,0) node[left] {$u$};
+\draw (L.east)--++(.65,0) node[right] {$v$};
+\end{tikzpicture}
+\caption{Virtual-index contraction on the cyclic seam window. The old outer indices $d,a$ are summed over, while $u,v$ remain the external virtual indices of the reconstructed window column. The blocks are multiplied in physical cyclic order, as in Eq.~\eqref{contract}.}\label{fig:contraction}
+\end{figure}
+
+
+For $\sigma_r=\sum_\nu K_\nu\rho K_\nu^\dagger$ and $e\ge\Tr\rho(\id-P_{\rm end})$, positivity, \eqref{mass}, and the annihilation imply
+\begin{align}
+a_{mr}\Tr(\rho H_I)&\le\Tr(\sigma_r H_{n+r+2})\le b_{mr}\Tr(\rho H_I)+M b_{mr} e,\label{first}\\
+\Tr(\sigma_r H_{n+r+2}^2)&\le\left(\sqrt{b_{mr}\Tr(\rho H_I^2)}+\sqrt{M^2b_{mr}e}\right)^2.\label{second}
+\end{align}
+Indeed $H_I$ intertwines with each branch. The pullback of $H_\partial$ is supported on $\id-P_{\rm end}$ and bounded by $M b_{mr}\id$; its square has the corresponding bound $M^2b_{mr}\id$. The triangle inequality on $H\sigma_r^{1/2}$ in Hilbert--Schmidt norm then proves \eqref{second}. There is no commutation assumption between the interior and boundary Hamiltonians. The union bound for the two commuting endpoint support projections, followed by \eqref{parent}, gives
+\begin{equation}\label{end} \Tr\rho(\id-P_{\rm end})\le\frac{2(m+2-k_0)}{\delta_m}\Tr(\rho q_1)\end{equation}
+for positive LTI $\rho$; $q_1$ here is embedded on the first $k_0$ sites.
+
+\subsection{Fixed local excitations and the collar limit}
+For fixed $n,\rho$, factor $\rho=RR^\dagger$. Each branch applied to each column of $R$ has an expansion $\sum_{a,b}f_{ab}\otimes V_{r+2}e_{ba}$, where the $f_{ab}$ do not depend on $r$. This is because the only $r$-dependent map in \eqref{kraus} is the buffer block map. If $F$ has columns $f_{ab}$, choose a left inverse $J_n V_n=\id$ and put $B=FJ_n$. The trace-vector expansion shows the output is exactly $B\Phi_{n+r+2}$. The factors $T$ multiplying buffer indices have been absorbed into $F$.
+
+The full sewn Hamiltonian has the same action on every branch vector as the old-input collar Hamiltonian lifted to the ring: the difference is the internal buffer Hamiltonian, which annihilates those vectors. Thus both first moments and squared norms of the Hamiltonian action agree with the collar moments. The retained support complement is a fixed collar observable. Every fixed collar moment converges to the sum of $\omega(B^\dagger C B)$ over the fixed operators $B$. This is exactly the content of \code{RawMomentLimits.rawMomentLimit} and \code{PhysicalSewnAction.actualSewnBranchAction}. Consequently \eqref{ray} applies in the buffer limit. In particular it is legitimate to let $r\to\infty$ before changing the original input or its positive matrix.
+
+\section{Relative comparison for unnormalized dual matrices}
+\begin{lemma}\label{rel} If $g>0$, there are $n_0$ and $C>0$ such that every positive LTI $\rho$ on $n\ge n_0$ sites satisfies $\Tr(\rho q_1)\le C\Tr(\rho h_1)$.\end{lemma}
+\begin{proof}
+Fix the endpoint width $m$ for this argument. For the proof by contradiction it suffices to consider inputs with $\Tr(\rho q_1)>0$ (zero expectation already satisfies the comparison). On an odd input length normalize $\Tr(\rho q_1)=1$ and write $\varepsilon=\Tr(\rho h_1)$. If $X=\id-P_{n-2m}$ acts on the retained interval then it has zero ground expectation, and the mass lower bound implies $\Tr(\sigma_r X)\ge a_{mr}\Tr(\rho X)$. Set $e_m=2(m+2-k_0)/\delta_m$. Using the second inequality in \eqref{ray} with $X$, then \eqref{first} and \eqref{end} and the fixed-operator collar limit, gives
+\begin{equation}\label{boot} g a_m\Tr(\rho X)\le b_m L\varepsilon+M b_m e_m,
+\quad a_m=(l_m/u_m)^2,\quad b_m=(u_m/l_m)^2.\end{equation}
+If the claimed comparison fails at arbitrarily large odd lengths, choose a sequence with $\Tr(\rho q_1)=1$ and $\varepsilon<n^{-2}$. Let $\tau=X\rho_I X$ be the compressed retained marginal. Each internal $h_i$ and $q_i$ annihilates $S_{n-2m}$, so its expectation in $\tau$ equals that in $\rho$: respectively $\varepsilon$ and $1$. Since $q_i\preceq\id$, $\Tr\tau\ge1$. Equation \eqref{boot} gives a uniform upper bound on $\Tr\tau$. The normalized compressed matrices have a consistent infinite subsequential limit, by diagonal compactness on centered intervals. This limit is FF, but has a fixed centered parent-projector expectation bounded below by a strictly positive constant. It differs from $\omega$, which has zero parent expectation. Contradiction. Restriction of an LTI matrix to a smaller interval preserves LTI and the two fixed-range expectations, extending the bound to all sufficiently large lengths.
+\end{proof}
+The compactness step does not require the compressed matrices to remain LTI, nor a trace bound on $\rho$. This is the essential distinction from compactness applied directly to the SDP dual.
+
+\section{Asymptotically sharp lower bound and proof of Theorem~\ref{main}}
+Assume first $g>0$. Fix a sufficiently large endpoint width $m$, and take any dual-feasible $\rho$ from \eqref{dual}. Lemma~\ref{rel} and \eqref{end} give $e\le C e_m$ independently of the input length. Let $F_n=\Tr(\rho C_n)$ and define $e_0=\Tr(\rho h_1^2)$, $e_j=\Tr(\rho\{h_1,h_{1+j}\})$. Then $e_0\le1$, $e_1\ge-2$, $e_j\ge0$ for $j\ge2$. Since the matrix is LTI, the retained moment count is
+\begin{align}
+\Tr(\rho H_I)&=L,\\
+\Tr(\rho H_I^2)&=L e_0+\sum_{j=1}^{L-1}(L-j)e_j\le L F_n+2.\label{count}
+\end{align}
+The upper bound follows by subtracting $L F_n$; only the overlap at $j=1$ can contribute positively to the difference. In particular $L F_n+2\ge0$.
+
+Use the first inequality in \eqref{ray} for the finite branch family and the limits of \eqref{first}--\eqref{second}. With $C_m=M^2 b_m C e_m$, this yields
+\begin{equation}\label{bound} g a_m L\le\left(\sqrt{b_m(LF_n+2)}+\sqrt{C_m}\right)^2.\end{equation}
+Taking the infimum over all feasible inputs after solving for $F_n$ gives
+\begin{equation}\label{sharp} \gamma_n\ge\frac{(\sqrt{g a_m L}-\sqrt{C_m})_+^2}{b_m L}-\frac2L.\end{equation}
+Here $x_+=\max(x,0)$. For each fixed $m$ the boundary error is independent of $n$. First send the odd input length to infinity; then choose $m\to\infty$ along block sizes satisfying \eqref{gram}, obtaining $\liminf\gamma_n\ge g$ on odd sizes. The unrestricted hierarchy is eventually nondecreasing by extension of the certificate with an identity site and addition of the new positive disjoint term. Hence the lower limit holds on all sizes. Equations \eqref{sound} and \eqref{upper} prove both limits. The order is buffer length, input length, endpoint width; no uniform-in-input limit of excitation operators is used.
+
+If $g=0$, \eqref{upper} and nonnegativity give $\Delta_N\to0$, so $\gamma_n\le0$ by \eqref{sound}. For every dual-feasible matrix, count the squared sum of $n-2$ consecutive bonds as in \eqref{count}. Its largest separation is $n-3$, giving $0\le(n-2)F_n+2$. Strong duality yields $-2/(n-2)\le\gamma_n\le0$. This completes the zero-gap branch and the proof.\hfill$\square$
+
+\section{Verification and limitations}\label{sec:verification}
+The main theorem is \code{LTI.MainConvergence.ltiSpectralGapConvergence}. The exact statement uses a finite nonempty index type for each of the physical and virtual spaces, an injective positive block length, the annihilation \eqref{annihilate}, and the unique centered infinite FF density family. The positive eigenvalue is selected as the minimum over all strictly positive eigenvalues, not over a space assumed to have a one-dimensional kernel. Table~\ref{tab:formal} gives a statement-level map to the formal proof.
+\begin{table}[htbp]
+\centering\small
+\caption{Correspondence between the analytical proof and the verified Lean modules.}\label{tab:formal}
+\begin{tabular}{@{}p{.35\linewidth}p{.59\linewidth}@{}}\toprule
+Mathematical step & Lean module \\\midrule
+SDP strong duality and soundness & \code{ActualSDP}\\
+Transfer and ground marginals & \code{NormalizedGroundBridge}, \code{PhysicalGroundIdentification}\\
+Fixed parent support gap & \code{ParentWindowGap}\\
+Actual sewn map and collar moments & \code{PhysicalSewingInstance}, \code{RawMomentLimits}, \code{PhysicalSewnAction}\\
+Relative comparison & \code{PhysicalRelativeBridge}, \code{PhysicalLowerAssembly}\\
+Uniform dual lower estimate & \code{PhysicalLowerAssembly.fixedSDPBound}\\
+Final normalized lower limit & \code{NormalizedLowerAssembly}\\
+Periodic Rayleigh upper and spectrum & \code{PhysicalRayleighUpper}, \code{PhysicalSpectralData}\\
+Main theorem & \code{MainConvergence}\\\bottomrule
+\end{tabular}
+\end{table}
+\noindent The accepted proof-source commit is \url{https://github.com/Quantum4242/lti-spectral-gap-convergence/tree/2f9694a7b43c2259c48684ecf829846bacc5e505}. The subsequent clean project build (97 modules, all 893 prescribed reports) completed on 9 December 2026 at 08:37:11 UTC: \href{https://github.com/Quantum4242/lti-spectral-gap-convergence/actions/runs/48261002709}{run 48261002709}. Only \code{propext}, \code{Classical.choice} and \code{Quot.sound} occur in the accepted audit; no \code{sorryAx}. Mathlib's pinned dependency cache was used, but not a project proof cache. The exact extracted declaration list and local audit script are in the repository. 
+
+\section{Conclusion}
+The classical examples show that increasing locality alone does not guarantee recovery of the periodic gap. For the unique injective-MPS class, asymptotic completeness follows from the interplay of two estimates: the relative parent-energy comparison removes the need for a trace bound on dual matrices, and the whitened sewing construction controls their first and second energy moments with asymptotically unit mass distortion. These estimates give a lower limit equal to the local variational gap; periodic soundness and the full-kernel Rayleigh bound give the matching upper limit. In particular, the injective-MPS case of the completeness question reduces to the exact unrestricted local SDP, without a presumed periodic gap limit.
+
+The positive theorem does not establish convergence for the broader FF class without injection or FF uniqueness; the classical examples show that universal convergence fails in that class. We do not settle universal gap detection, nor completeness of the restricted numerical program of Appendix D of \cite{rai}, nor an effective rate. The related finite-system NPA hierarchy of Rao~\cite{rao} is a different certificate construction. A targeted search through 9 December 2026 has not identified an earlier proof for this exact thermodynamic LTI hierarchy. This is not an exhaustive priority investigation.
+\section*{AI assistance}
+This work was researched with the assistance of Codex.
+\begin{thebibliography}{9}
+\bibitem{rai} K. S. Rai, I. Kull, P. Emonts, J. Tura, N. Schuch and F. Baccari, A Hierarchy of Spectral Gap Certificates for Frustration-Free Spin Systems, \emph{Quantum} \textbf{10}, 2065 (2026). \href{https://doi.org/10.22331/q-2026-04-13-2065}{doi:10.22331/q-2026-04-13-2065}.
+\bibitem{catalogue} Physics Open Problems, problem 058, Completeness of the local translation-invariant spectral-gap SDP in one dimension, pinned catalogue revision 6eea3514ab25dc2c3f19bc7bebbd80aef7066ce4. \href{https://github.com/jgmcm/problems/blob/6eea3514ab25dc2c3f19bc7bebbd80aef7066ce4/catalogue/problems/058_lti_sdp_gap_hierarchy_completeness.txt}{Problem statement}.
+\bibitem{rozman} M. \`A. Rozm\'an, A. Moln\'ar and N. Schuch, Lower Bounds on Spectral Gaps of Parent Hamiltonians via Tensor Networks, \href{https://arxiv.org/abs/2607.19078}{arXiv:2607.19078} (2026).
+\bibitem{uncle} C. Fern\'andez-Gonz\'alez, N. Schuch, M. M. Wolf, J. I. Cirac and D. P\'erez-Garc\'ia, Frustration free gapless Hamiltonians for Matrix Product States, \href{https://arxiv.org/abs/1210.6613}{arXiv:1210.6613} (2012).
+\bibitem{pgv} D. P\'erez-Garc\'ia, F. Verstraete, M. M. Wolf and J. I. Cirac, Matrix Product State Representations, \emph{Quantum Inf. Comput.} \textbf{7}, 401--430 (2007). \href{https://arxiv.org/abs/quant-ph/0608197}{arXiv:quant-ph/0608197}.
+\bibitem{cirac} J. I. Cirac, D. P\'erez-Garc\'ia, N. Schuch and F. Verstraete, Matrix product states and projected entangled pair states: Concepts, symmetries, theorems, \emph{Rev. Mod. Phys.} \textbf{93}, 045003 (2021). \href{https://doi.org/10.1103/RevModPhys.93.045003}{doi:10.1103/RevModPhys.93.045003}.
+\bibitem{rao} S. Rao, A convergent hierarchy of spectral gap certificates for qubit Hamiltonians, \href{https://arxiv.org/abs/2510.08427v2}{arXiv:2510.08427v2} (first posted 2025; revised 2026).
+\end{thebibliography}
+\end{document}

@@ -1,6 +1,24 @@
 # LTI spectral-gap convergence
 
-**Complete main theorem kernel-verified; release review in progress.** The strict 893/893 audit passed on [2026-12-09, run 48259298957](https://github.com/Quantum4242/lti-spectral-gap-convergence/actions/runs/48259298957), at proof-source commit `2f9694a7b43c2259c48684ecf829846bacc5e505`. This build restored the exactly fingerprinted, previously compiled 870-theorem prefix and recompiled the final 23 audited declarations. The main theorem uses only `propext`, `Classical.choice`, and `Quot.sound`. A [separate clean project rebuild](https://github.com/Quantum4242/lti-spectral-gap-convergence/actions/runs/48261002709) also passed 893/893 on 9 December 2026, without the project-prefix cache.
+**Complete main theorem kernel-verified; v0.2 manuscript sources updated.** The strict 893/893 audit passed on [2026-12-09, run 48259298957](https://github.com/Quantum4242/lti-spectral-gap-convergence/actions/runs/48259298957), at proof-source commit `2f9694a7b43c2259c48684ecf829846bacc5e505`. This build restored the exactly fingerprinted, previously compiled 870-theorem prefix and recompiled the final 23 audited declarations. The main theorem uses only `propext`, `Classical.choice`, and `Quot.sound`. A [separate clean project rebuild](https://github.com/Quantum4242/lti-spectral-gap-convergence/actions/runs/48261002709) also passed 893/893 on 9 December 2026, without the project-prefix cache.
+
+## Main results and manuscript
+
+**Limits of LTI spectral-gap certification and completeness for injective matrix product state chains**
+
+The research began with the general convergence question in Rai et al., Quantum 10, 2065 (2026), §5. It has two complementary results under the convention that the periodic gap is the least strictly positive eigenvalue above the entire zero eigenspace.
+
+| Model or hypothesis | LTI optimum | Periodic thermodynamic gap |
+|---|---:|---:|
+| Classical Ising chain | 1 at every considered level | 2 |
+| Classical directed cyclic q-state chain (q ≥ 3) | 1/q at every considered level | 1 |
+| Unique infinite frustration-free state, injective MPS tensor and the explicit two-site annihilation hypothesis | converges to g | converges to g |
+
+The first two examples have multiple infinite frustration-free states, so they disprove unrestricted universal convergence but do not refute catalogue problem 058 or universal positive-gap detection. The last result proves the positive convergence theorem for the precise injective-MPS class. Its proof uses buffered sewing, relative energy comparison for unnormalized LTI matrices, and asymptotically isometric endpoint maps. Only this positive theorem and its Lean development are included in the 893-declaration audit; the classical examples have direct analytical proofs.
+
+**v0.2 manuscript update (9 December 2026):** [English LaTeX](paper/paper-en.tex) · [中文 LaTeX](paper/paper-zh.tex) · [Manuscript build instructions and revision record](paper/README.md) · [Readable analytical exposition](MANUSCRIPT.md) · [Scope review](SCOPE_REVIEW.md).
+
+Both anonymous manuscripts were compiled locally twice with XeLaTeX (10 pages each, three vector figures), checked for unresolved references and overfull boxes, and retain the requested Codex research assistance acknowledgement. The committed source blobs match the locally reviewed sources exactly. The locally compiled PDF files are not stored in this Git tree; reproduce them using the instructions above. This is the manuscript update, not a peer-reviewed publication or a formal GitHub release tag.
 
 ## Research question
 
@@ -14,7 +32,7 @@ For a nonzero positive-contraction nearest-neighbour interaction annihilating th
 
 See [`LTI.MainConvergence.ltiSpectralGapConvergence`](LTI/MainConvergence.lean) for the precise statement, including the finite-dimensional typeclass hypotheses and the injection condition at a positive block length. The periodic spectral-gap limit is a conclusion, not an assumption.
 
-The formalized statement has passed its kernel and dependency-axiom audit. Independent mathematical review, comparison with the original literature's exact scope, priority investigation, and the final manuscript remain release tasks. No claim of priority or peer review is made.
+The formalized statement has passed its kernel and dependency-axiom audit. The exact scope comparison and local manuscript review are documented; external independent mathematical review and a comprehensive priority investigation are still outstanding. No claim of priority or peer review is made.
 
 ## Verification and reproducibility
 

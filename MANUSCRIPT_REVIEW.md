@@ -24,6 +24,13 @@ which is positive. The unnormalized dual matrix formed by summing all single-exc
 
 Repeated targeted searches combining Rai, LTI, spectral gap, completeness, convergence, injective MPS, buffered sewing and GitHub did not surface an earlier proof matching the exact statement. The original published paper explicitly leaves the general 1D completeness question open. [Sujit Rao's distinct finite-system hierarchy](https://arxiv.org/abs/2510.08427v2), first posted 9 October 2025 and revised 2 October 2026, uses NPA and an exterior-power representation. It does not establish the fixed-locality thermodynamic LTI limit proved here. The searches are not exhaustive, and this self-review is not external refereeing or proof of priority.
 
+## Narrative revision and final local manuscript check
+
+- Restored the initial research route: classical failure of universal convergence, followed by the positive theorem for the unique injective-MPS class. Both counterexample calculations were reviewed analytically and remain outside Lean's 893 declarations.
+- Distinguished convergence from finite-level positive-gap detection and stated that the examples violate uniqueness. Neither example is claimed as a refutation of catalogue #058.
+- Added and checked references to Rozmán–Molnár–Schuch (arXiv:2607.19078) and Fernández-González et al. (arXiv:1210.6613).
+- Both anonymous manuscripts contain the main theorem, full analytical proof, two classical examples, three vector schematic figures, references, and the requested Codex assistance acknowledgement. Local XeLaTeX builds ran twice per manuscript; each PDF has ten A4 pages. Final checks found no overfull boxes or undefined cross-references. The locally reviewed source files and the remote staged blobs have identical Git object hashes.
+
 ## Release status
 
-The bilingual anonymous LaTeX manuscripts are prepared locally with two vector schematic figures and the requested Codex acknowledgement. PDF/source files have not been uploaded to GitHub in this step. All Lean sources are unchanged. No new CI run or release tag has been triggered. A formal journal submission can have separate authorship and AI disclosure requirements.
+The v0.2 narrative-revised manuscript sources and Markdown exposition are committed on main. [Build instructions](paper/README.md) explain reproduction of the PDF files; the locally built PDFs are not stored in the Git tree. The certified Lean tree, toolchain, workflow and audits are unchanged, so no new Lean CI run is needed. This is a manuscript/source update, not a formal release tag or external peer review. A journal submission can have separate authorship and AI disclosure requirements.

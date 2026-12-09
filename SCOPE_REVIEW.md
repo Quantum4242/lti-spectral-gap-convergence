@@ -20,6 +20,10 @@ The cutoff in paper Eq. (9) is 1 ≤ separation ≤ locality−3 for two-site h;
 
 Queries included the exact title and combinations of Rai, LTI, spectral gap, completeness, injective MPS, convergence and sewing. Sources: [published article](https://doi.org/10.22331/q-2026-04-13-2065), [catalogue](https://jgmcm.github.io/problems/), [Rao arXiv:2510.08427v2](https://arxiv.org/abs/2510.08427). Rao's finite-system NPA construction on an exterior-power representation differs from the fixed-locality LTI certificate in the thermodynamic limit. No matching prior solution surfaced in this targeted search. The result is provisional; it is not a comprehensive citation-network or repository search and does not establish novelty.
 
+## Classical obstructions (analytical, not Lean-audited)
+
+The revised manuscript adds the Ising chain with certificate optimum 1 and periodic gap 2, and a cyclic q-state diagonal chain with optimum 1/q and periodic gap 1. Both violate infinite-state uniqueness. The direct calculations address the broader convergence question in Rai et al. §5 and do not refute catalogue #058. They do not show failure of positive-gap detection. The original 893-declaration audit scope is unchanged.
+
 ## Release checklist
 
 - [x] Main theorem kernel-verified and exact 893-name axiom audit accepted.
@@ -27,6 +31,7 @@ Queries included the exact title and combinations of Rai, LTI, spectral gap, com
 - [x] Revised analytical manuscript with collar-action description and theorem-to-code map.
 - [x] No-project-cache rebuild completed: run 48261002709, 893/893.
 - [ ] Independent mathematical review, broader priority search and final authorship/disclosure decisions.
-- [ ] Typeset English and Chinese manuscript, full import/reproduction entry point, final release freeze.
+- [x] Typeset English and Chinese manuscripts locally; final narrative-revised sources and reproduction instructions committed.
+- [ ] Full import/reproduction entry point and final tagged release freeze.
 
 Do not publish a new release tag until the remaining gates are addressed.

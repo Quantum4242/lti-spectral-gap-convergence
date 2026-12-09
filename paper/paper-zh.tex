@@ -1,0 +1,259 @@
+\documentclass[UTF8,11pt,a4paper,fontset=fandol]{ctexart}
+\usepackage[margin=25mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,newtxtext,newtxmath}
+\usepackage{booktabs,hyperref,xurl,tikz}
+\usetikzlibrary{arrows.meta,decorations.pathreplacing,positioning}
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue}
+\setlength{\parskip}{3pt}
+\newtheorem{theorem}{定理}
+\newtheorem{lemma}[theorem]{引理}
+\renewcommand{\proofname}{证明}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\im}{\operatorname{im}}
+\newcommand{\id}{\mathbb I}
+\newcommand{\E}{\mathcal E}
+\newcommand{\code}[1]{\nolinkurl{#1}}
+\setlength{\emergencystretch}{3em}
+\title{LTI 谱隙认证的局限性与单射矩阵乘积态量子链的完备性}
+\author{}
+\date{2026年12月9日}
+\begin{document}
+\maketitle
+\begin{abstract}
+Rai 等人提出局域平移不变（LTI）半定规划层级，用于认证无阻挫量子体系的谱隙下界，并将层级下界能否收敛至真实谱隙列为开放问题。本文首先分析经典最近邻链中的不收敛机制：Ising 链的周期谱隙为2，但每一层级的最优证书值均为1；进一步构造 $q$ 态模型，其周期谱隙为1，而各层级最优值仅为 $1/q$。这些反例均具有多个无限无阻挫态。对于具有唯一无限无阻挫态和单射矩阵乘积态（MPS）张量的一维最近邻体系，本文证明无限制 LTI 层级最优值 $\gamma_n$ 与周期链最小严格正本征值 $\Delta_N$ 满足 $\lim_n\gamma_n=\lim_N\Delta_N=g$，其中 $g$ 为局域变分谱隙，无需预设周期谱隙极限存在。证明结合缓冲区缝合、非归一化对偶矩阵的相对母能量比较以及渐近等距的端点映射。收敛主定理已通过 Lean 4.36.0 形式化验证，经典反例则给出直接解析证明。
+\end{abstract}
+\noindent\textbf{关键词：} 谱隙；半定规划；矩阵乘积态；无阻挫量子链；形式化验证
+\section{引言}
+量子多体哈密顿量谱隙的严格下界是研究量子相及认证量子算法的重要工具。有限尺寸判据和鞅方法可以由局域信息证明体系具有正谱隙。Rai 等人\cite{rai}进一步将这类谱隙认证统一到局域尺度逐步增加的半定规划（SDP）层级中。该文第5节提出两个开放问题：有隙体系能否在某一有限层级检测到正谱隙，以及随层级提高，认证下界能否收敛到真实热力学谱隙。本文针对第二个问题，研究一维最近邻无阻挫体系，并将周期谱隙定义为整个零能基态空间之上的最小严格正本征值。
+
+局域认证无法直接恢复全局激发的约束。以局域相互作用为 $(\id-Z\otimes Z)/2$ 的铁磁 Ising 链为例，周期构型必须具有偶数个畴壁，局域区间则允许单个畴壁。其最小正周期能量为2，但对任意固定 LTI 层级，都可以构造两个彼此距离超过截断范围的畴壁，使认证上界为1；直接的正半定证书恰好达到此值。第\ref{sec:obstruction}节给出精确证明，并推广至 $q$ 态循环模型，使认证值与真实谱隙之比降至 $1/q$。这些反例均有多个无限无阻挫态，否定了周期谱隙约定下的一般收敛性，但不否定有限层级检测正谱隙的可能性。
+
+由此自然产生更具体的问题：当无限基态唯一且由单射矩阵乘积态描述时，LTI 层级是否完备？这正是 Physics Open Problems 题库第058号问题\cite{catalogue}所研究的情形。本文在第\ref{sec:main}节的精确假设下证明其收敛性。与近年来基于张量网络的母哈密顿量谱隙估计\cite{rozman}不同，本文研究的是给定相互作用 $h$ 的 SDP 最优值能否逼近真实谱隙。仅知道无限基态由单射 MPS 表示，尚不足以将原哈密顿量的开链零能空间等同于标准 MPS 支撑空间；叔哈密顿量（uncle Hamiltonian）构造\cite{uncle}说明具有同一 MPS 基态的相互作用可以具有不同的激发谱。
+
+证明的主要困难来自 SDP 对偶问题：局域一致性和能量归一化 $\Tr(\rho h_1)=1$ 并不限制 $\Tr\rho$，因而无法直接对任意对偶矩阵使用紧性论证。本文构造缓冲区缝合映射，保留链的中间区间，经由 MPS 虚拟指标连接端点，并以固定母投影的支撑缺陷控制新增边界能量。由此得到相对能量比较 $\Tr(\rho q_1)\le C\Tr(\rho h_1)$，其中 $q_1$ 是标准母投影的一个平移。将局域矩阵压缩至 MPS 支撑的正交补，结合无限无阻挫态唯一性，即可建立该比较。随后对白化端点映射，使缝合造成的模平方畸变趋于1；借助二阶能量矩估计获得渐近尖锐的下界，并用局域变分方法得到周期谱隙的上界。两者共同确定两个极限，既不需要假定周期谱隙极限存在，也不要求其为正。
+
+第\ref{sec:main}节陈述主定理，第\ref{sdp}节和第\ref{sec:obstruction}节给出精确 SDP 定义及经典反例。后续各节建立转移极限、缝合估计、相对比较及匹配的谱隙极限。第\ref{sec:verification}节给出形式化验证与解析证明的对应关系。正向收敛定理是本文的主要成果，经典反例用于说明其假设的物理意义。
+
+\section{主定理}\label{sec:main}
+设单站点物理空间为 $\mathbb C^p$，最近邻相互作用为 $0\ne h\succeq0$，且 $h\preceq\id$。取虚拟维数 $D\ge1$ 及张量 $A^a\in M_D(\mathbb C)$（$1\le a\le p$）。对于长度为 $t$ 的物理指标字 $\mathbf a$，定义块映射
+\begin{equation} A^{\mathbf a}=A^{a_1}\cdots A^{a_t},\qquad (V_t)_{\mathbf a,uv}=(A^{\mathbf a})_{uv}. \end{equation}
+假定存在 $k\ge1$ 使 $V_k$ 单射，并且
+\begin{equation}\label{annihilate} \sum_{a,b}h_{ij,ab}A^aA^b=0\quad\text{对所有 }i,j.\end{equation}
+假定无限链只有一个无阻挫态 $\omega$。等价地，在所有中心奇数站点区间上，具有一致性、正性、单位迹，且每一内部键的能量期望为零的密度矩阵族唯一。这里的唯一性不限定于平移不变态；平移不变性由唯一性推出。
+
+设 $H_N=\sum_{j=1}^N h_j$ 为 $N\ge2$ 站点周期链，$\Delta_N$ 为其最小严格正本征值。定义局域变分量
+\begin{align}
+v(B)&=\omega(B^\dagger B)-|\omega(B)|^2,\\
+E(B)&=\sum_{j\in\mathbb Z}\omega(B^\dagger h_jB),\qquad
+ g=\inf_{B\text{ 局域},\ v(B)>0}\frac{E(B)}{v(B)}.\label{g}
+\end{align}
+能量求和只包含与 $B$ 支撑相交的键。以 $B-\omega(B)\id$ 替换 $B$ 不改变能量，并将平方范数变为 $v(B)$，故该定义与 Lean 中在中心奇数区间上取零期望算符的变分下确界一致。正方差测试非空：否则局域全矩阵代数上的态将是乘法泛函，这在 $p\ge2$ 时不可能；$p=1$ 与非零 $h$ 的无阻挫性矛盾。
+\begin{theorem}\label{main}
+在上述假设下，第\ref{sdp}节定义的无限制 LTI 层级满足
+\begin{equation}\boxed{\lim_{n\to\infty}\gamma_n=\lim_{N\to\infty}\Delta_N=g.}\end{equation}
+\end{theorem}
+特别地，若周期热力学谱隙为正的 $\Delta$，则 $\gamma_n\to\Delta$。通常的单射 MPS 无阻挫基态条件能够推出式\eqref{annihilate}：充分长的无阻挫区间约化密度矩阵的支撑为 $\im V_t$，正性给出 $h_1V_t=0$。取 $t=k+2$，长度为 $k$ 的后缀矩阵乘积张成 $M_D(\mathbb C)$，故式\eqref{annihilate}左侧的矩阵与单位矩阵相乘为零。若无限基态在所有基态中唯一，则无阻挫态唯一，因为每一无阻挫态均满足局域扰动的非负能量稳定性条件。以上给出了题库的通常物理假设与已形式化有限矩阵定理的对应解释，并不额外宣称已形式化一般算符代数基态理论。
+
+\section{精确 LTI 半定规划}\label{sdp}
+以 $n$ 表示站点数，对 $n\ge5$ 定义
+\begin{equation} C_n=h_1^2+\sum_{s=1}^{n-3}\{h_1,h_{1+s}\},\qquad \{X,Y\}=XY+YX.\end{equation}
+这是文献\cite{rai} 式(9)--(12)中最近邻无限制层级的截断。原问题的最优值及其精确对偶为
+\begin{align}
+\gamma_n&=\sup\{\gamma\in\mathbb R:C_n-\gamma h_1+\id\otimes Y-Y\otimes\id\succeq0,\ Y=Y^\dagger\},\label{primal}\\
+&=\inf\{\Tr(\rho C_n):\rho\succeq0,\ \Tr_1\rho=\Tr_n\rho,\ \Tr(\rho h_1)=1\}.\label{dual}
+\end{align}
+其中 $Y$ 作用于 $n-1$ 个站点，$\rho$ 的迹没有归一化约束。将单位矩阵除以嵌入后的 $h_1$ 的迹可得严格对偶可行点。由 $h^2\preceq h$、$\{h_1,h_2\}\succeq-h_1^2-h_2^2$ 及不相交正算符的乘积为正，得对偶目标下界 $-1$。有限维 SDP 强对偶性保证原、对偶值相等且原问题取到最优值；对应定理为 \code{ActualSDP.actualStrongDuality}。
+
+将原问题证书在充分长的周期链上求和，两个 $Y$ 平移项抵消。$H_N^2$ 中未被计入的项是不相交正相互作用的乘积，故 $H_N^2-\gamma H_N\succeq0$。取正能量本征向量得到
+\begin{equation}\label{sound} \gamma_n\le\liminf_{N\to\infty}\Delta_N.\end{equation}
+Lean 层级指标为 $n-1$，周期链指标为 $N-2$。若采用文献\cite{rai}式(17)额外加入距离 $n-2$ 的不相交键对，则对偶下确界只能增大，同时仍受周期谱隙上界约束，因而具有相同极限。本文不讨论该文附录 D 的额外限制。
+
+\section{一般收敛性的经典反例}\label{sec:obstruction}
+首先暂不施加定理\ref{main}中的唯一性假设。对任一固定层级 $n$，将可行的原问题不等式在充分长的周期链上求和，得到必要条件
+\begin{equation}\label{trunc-obstruction}
+Q_{n,N}(\gamma)=\sum_{i=1}^N\left(h_i^2+\sum_{s=1}^{n-3}\{h_i,h_{i+s}\}-\gamma h_i\right)\succeq0.
+\end{equation}
+此条件在进一步与完整的 $H_N^2$ 比较之前即成立。
+
+\paragraph{Ising 畴壁反例。} 取 $h=(\id-Z\otimes Z)/2$。$H_N$ 的对角能量等于畴壁数，周期链的畴壁数为偶数，且恰好两个畴壁的构型存在，故 $N\ge2$ 时 $\Delta_N=2$。固定 $n$，取充分长的环，使恰好两个畴壁沿两个方向的间距均超过 $n-3$，如图\ref{fig:walls}。式\eqref{trunc-obstruction}在该基向量上的期望为 $2-2\gamma$，故 $\gamma_n\le1$。另一方面 $h_i^2=h_i$，所有键对乘积均为正算符，取 $\gamma=1$、$Y=0$ 即为可行证书。于是
+\begin{equation}\label{ising-obstruction}\gamma_n=1\quad(n\ge5),\qquad \lim_N\Delta_N=2.\end{equation}
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=.70cm,y=.72cm,>=Latex]
+\draw[gray!65] (-.5,0)--(15.5,0);
+\foreach \i in {0,...,7}{\fill[blue!65!black] (\i,0) circle(3pt);}
+\foreach \i in {8,...,15}{\fill[orange!80!black] (\i,0) circle(3pt);}
+\foreach \i in {-.5,7.5,15.5}{\draw[red!75!black,very thick] (\i,-.22)--(\i,.22);}
+\draw[<->] (-.5,.57)--node[above,font=\small]{畴壁间距 $>n-3$} (7.5,.57);
+\draw[<->] (7.5,.57)--node[above,font=\small]{畴壁间距 $>n-3$} (15.5,.57);
+\node[font=\small] at (3.5,-.36){$0$ 畴};\node[font=\small] at (11.5,-.36){$1$ 畴};
+\draw[gray!70,dashed,rounded corners=4pt] (-.5,-.24)--(-.5,-.84)--node[below,font=\small]{周期接合}(15.5,-.84)--(15.5,-.24);
+\end{tikzpicture}
+\caption{周期 Ising 链中相距较远的两个畴壁，图沿一个畴壁展开周期链（最外侧两条红线代表同一个畴壁）。每个畴壁能量为1；两畴壁的周向间距均超过截断范围时，局域反对易项无法将二者关联起来。图中站点数仅作示意。}\label{fig:walls}
+\end{figure}
+
+\paragraph{任意小的相对认证值。} 取整数 $q\ge3$，定义对角最近邻相互作用的键能
+\begin{equation} w(a,b)=\begin{cases}0,&b=a,\\1/q,&b=a+1\pmod q,\\1,&\text{其他情况},\end{cases}\quad a,b\in\mathbb Z/q\mathbb Z.\end{equation}
+任一正能量周期构型要么含有能量为1的键，要么含有至少 $q$ 个前向转移，因为前向转移次数必须为 $q$ 的正整数倍。恰有 $q$ 个前向转移的构型在 $N\ge q$ 时可实现总能量1，故 $\Delta_N=1$。固定层级 $n$，取充分长的环，使这 $q$ 个前向转移两两周向间隔超过 $n-3$；式\eqref{trunc-obstruction}的期望为 $1/q-\gamma$，故 $\gamma_n\le1/q$。由 $h^2\succeq h/q$ 和对角正算符的乘积仍为正算符，取 $Y=0$、$\gamma=1/q$ 为可行证书。因此
+\begin{equation}\label{q-obstruction}\gamma_n=1/q\quad(n\ge5),\qquad \lim_N\Delta_N=1.\end{equation}
+认证谱隙与实际周期谱隙之比可以任意小。两类模型中的常值构型对应不同的无限无阻挫乘积态，故均不满足第058号问题的唯一性条件。反例揭示局域一致性本身无法消除的全局约束障碍；以下证明将说明唯一单射 MPS 假设如何提供相应的控制。式\eqref{ising-obstruction}和\eqref{q-obstruction}是直接解析计算，不属于893项 Lean 审计范围，本文不对这些经典例子单独主张学术优先权。
+
+\section{MPS 归一化与周期谱隙上界}
+将 $A$ 缩放，使其本原转移矩阵的谱半径为1。采用共轭指标在前的约定，
+\begin{equation}\E_{(a,c),(b,d)}=\sum_i\overline{A^i_{ab}}A^i_{cd}.\end{equation}
+由块映射单射性，转移矩阵幂收敛到具有正定端点因子的秩一谱投影；重排指标可得 $V_t^\dagger V_t$ 的正定乘积极限。单射 MPS 的转移矩阵和交性质是标准理论\cite{pgv,cirac}，形式化项目证明了所需的有限矩阵命题。特别地，存在可逆端点变换 $T_L,T_R$，使 $T=T_L\otimes T_R$、$W_t=V_t T$ 满足
+\begin{equation}\label{gram}l_t\id\preceq W_t^\dagger W_t\preceq u_t\id,\qquad 0<l_t\le u_t,\qquad l_t,u_t\to1\end{equation}
+（$t$ 充分大），即 \code{NormalizedGroundBridge.normalizedJointLimits} 中的联合极限。
+
+周期迹态 $\Phi_N$ 的系数为 $\Tr(A^{\mathbf a})$，其模平方 $\Tr(\E^N)\to1$。式\eqref{annihilate}保证各键湮灭该态。固定区间的约化矩阵收敛至一致的无限无阻挫族，唯一性使该族等于 $\omega$。对充分大的 $N$，定义 $\Omega_N=\Phi_N/\|\Phi_N\|$。对固定局域 $B$，$H_NB\Omega_N$ 的作用仅涉及 $B$ 支撑及两侧各一个站点的邻接区间（下称 collar）；其余键湮灭该向量。令 $D_B=\sum_{j:\,h_j\text{ 与 }B\text{ 相交}}h_j B$，则一、二阶能量矩分别趋于 $E(B)$、$E_2(B)=\omega(D_B^\dagger D_B)$。对中心化向量使用 Cauchy--Schwarz 不等式得 $E(B)^2\le v(B)E_2(B)$。若 $v(B)=0$，则 $E(B)=0$；否则由式\eqref{g}有 $E(B)\ge gv(B)$。两种情形均有
+\begin{equation}\label{ray} E_2(B)\ge gE(B),\qquad E(B)\ge g\,\omega(B^\dagger X B),\end{equation}
+其中 $X$ 是任意固定的零基态期望局域正收缩算符，$0\preceq X\preceq\id$。第二式来自 $X$ 湮灭基态支撑，从而其在激发态中的期望不超过 $v(B)$。两式均可对有限个局域激发求和，且可用于未归一化周期迹态的矩极限。
+
+设 $G_N$ 为整个周期零能空间的正交投影。对任意固定局域算符 $B$，
+\begin{equation}\label{compression}\|G_NBG_N-\omega(B)G_N\|\to0.\end{equation}
+若厄米 $B$ 不满足此式，则存在归一化周期零能向量序列，其局域期望与 $\omega(B)$ 保持固定非零距离。利用有限维密度矩阵紧性和中心区间的对角子列，得到一致的无限无阻挫态，与唯一性矛盾。分解实部、虚部可得一般情况。因此 $\|(\id-G_N)B\Omega_N\|^2\to v(B)$；利用其 Rayleigh 商得到
+\begin{equation}\label{upper}\limsup_{N\to\infty}\Delta_N\le g.\end{equation}
+这里不要求有限周期链的零能空间为一维。
+
+\section{缓冲区缝合构造}
+\subsection{端点块与支撑投影}
+记 $S_t=\im V_t$，$P_t$ 为其正交投影。取充分大的固定母哈密顿量作用范围 $k_0$，并令 $q=\id-P_{k_0}$。单射 MPS 块交性质表明，在充分长的固定 $(m+1)$ 站点区间内，所有内部 $q$ 平移项之和的核为 $S_{m+1}$。由有限维性，存在 $\delta_m>0$ 使
+\begin{equation}\label{parent}\delta_m(\id-P_{m+1})\preceq\sum_{j=1}^{m+2-k_0}q_j.\end{equation}
+若补空间为零，任意正 $\delta_m$ 均可。证明无需 $\delta_m$ 对 $m$ 的一致正下界。
+
+取奇数输入长度 $n=2(m+s+1)+1$，将其分为两个 $m$ 站点端点块和长 $2s+3$ 的保留区间。在左右端点之间插入 $r+2$ 站点缓冲区，形成周期链。缓冲区两端紧邻旧输入的站点组成 collar。记 $P_{\rm end}$ 为原输入左右两个 $(m+1)$ 站点窗口的支撑投影之积，$H_I$ 为保留区间的 $L=n-2m-1$ 个内部键之和，$H_\partial$ 为端点块内部、连接及跨缝合边界的 $M=2m+2$ 个键之和。其余为缓冲区内部键。
+
+图\ref{fig:sewing}给出周期排列与两侧单站点边界层。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small,>=Stealth, every node/.style={inner sep=2pt}]
+\node[anchor=west] at (0,2.4) {输入链};
+\draw[fill=blue!13] (0,1.45) rectangle (2,2.05); \node at (1,1.75) {$m$};
+\draw[fill=black!5] (2,1.45) rectangle (6.6,2.05); \node at (4.3,1.75) {$2s+3$};
+\draw[fill=blue!13] (6.6,1.45) rectangle (8.6,2.05); \node at (7.6,1.75) {$m$};
+\node at (4.3,1.15) {保留区间};
+\node[anchor=west] at (0,0.72) {缝合后周期链};
+\draw[fill=orange!25] (0,-.3) rectangle (.6,.3); \node at (.3,0) {$c_L$};
+\draw[fill=blue!13] (.6,-.3) rectangle (2.5,.3); \node at (1.55,0) {$m$};
+\draw[fill=black!5] (2.5,-.3) rectangle (6.4,.3); \node at (4.45,0) {$2s+3$};
+\draw[fill=blue!13] (6.4,-.3) rectangle (8.3,.3); \node at (7.35,0) {$m$};
+\draw[fill=orange!25] (8.3,-.3) rectangle (8.9,.3); \node at (8.6,0) {$c_R$};
+\draw[fill=orange!10] (8.9,-.3) rectangle (10.8,.3); \node at (9.85,0) {$B_r$};
+\draw[decorate,decoration={brace,amplitude=4pt,mirror}] (.6,-.36)--(8.3,-.36) node[midway,below=5pt] {原输入 ($n$)};
+\draw[->,rounded corners=5pt] (10.8,0)--(11.1,0)--(11.1,-1.25)--(-.3,-1.25)--(-.3,0)--(0,0);
+\node[fill=white] at (5.4,-1.25) {周期闭合};
+\end{tikzpicture}
+\caption{缓冲区缝合几何示意图。输入链包含左右端点块及保留区间；插入的缓冲区沿周期方向位于右端点块之后、左端点块之前。缓冲区首末站点 $c_R$ 和 $c_L$ 构成原输入两侧的单站点边界层，其余 $r$ 个站点记为 $B_r$。图中长度不按比例绘制。}\label{fig:sewing}
+\end{figure}
+
+令虚拟指标对空间为 $U=\mathbb C^D\otimes\mathbb C^D$。将左右端点块的指标 $(a,b),(c,d)$ 重排为外侧指标对 $O=(a,d)$ 和内侧指标对 $J=(b,c)$。设 $W_{\rm in}=W_m\otimes W_m$（按上述顺序重排），$P$ 为其像投影，$G$ 为像上的左逆在正交补上补零，故 $GW_{\rm in}=\id$、$W_{\rm in}G=P$。定义外侧指标的归一化复位向量
+\begin{equation}\eta_0=D^{-1}\sum_{a,d}e_{ad}^{O}\otimes e_{da}^{\mathrm{buf}}.\end{equation}
+白化后令 $\eta$ 为 $\eta_0$ 在两个指标对上的 $T\otimes T$ 逆像归一化，即 $(T\otimes T)\eta=c_0\eta_0$，$c_0\ne0$。复位算符 $C_j=|\eta\rangle\langle j|_O\otimes\id_J$ 保留内侧指标，满足 $\sum_jC_j^\dagger C_j=\id$。任选单位向量 $\beta\in U$。端点空间的良支与补支 Kraus 映射定义为
+\begin{equation}\label{kraus} K_j=(W_m\otimes W_m\otimes W_{r+2})C_jGP,\qquad K_*v=((\id-P)v)\otimes W_{r+2}\beta.\end{equation}
+输出按周期链物理顺序重排，映射在保留区间上作用为恒等。具体地，输入列指标 $((a,d),(b,c))$ 对应系数 $W_m(\ell,ab)W_m(\mathbf t,cd)$，输出列指标 $(((a,d),(e,f)),(b,c))$ 对应系数
+\[
+ W_m(\ell,ab)W_m(\mathbf t,cd)W_{r+2}(\mathbf z,ef),
+\]
+其中 $\ell,\mathbf t,\mathbf z$ 分别为左端点、右端点与缓冲区的物理指标串。这是 \code{PhysicalSewing} 中的输入输出重排。按内侧指标 $(b,c)$ 的顺序，逆白化因子为 $T_R^{-1}\otimes T_L^{-1}$，与输出的相应因子抵消；外侧及缓冲区因子则以 $T\otimes T$ 作用于 $\eta$，得到上述反序指标收缩。
+
+\subsection{模平方界与边界湮灭}
+令 $a_{mr}=l_m^2l_{r+2}/u_m^2$、$b_{mr}=u_m^2u_{r+2}/l_m^2$。利用输出块的乘积 Gram 界、输入块逆映射的 Gram 界和复位恒等式，可得良支总模平方介于 $a_{mr}\|Pv\|^2$ 与 $b_{mr}\|Pv\|^2$。补支的模平方介于 $l_{r+2}\|(\id-P)v\|^2$ 与 $u_{r+2}\|(\id-P)v\|^2$。由 $l_m\le u_m$，有
+\begin{equation}\label{mass}a_{mr}\id\preceq\sum_\nu K_\nu^\dagger K_\nu\preceq b_{mr}\id.\end{equation}
+映射在保留区间上张量恒等算符，故该界对端点与保留区间任意纠缠的输入也成立。
+
+取左右端点窗口 MPS 列的张量积，并与中间任意向量组合。良支在外侧虚拟指标上重新连接端点。未白化坐标中的循环窗口系数正比于
+\begin{equation}\label{contract}\sum_{a,d}(A^tR)_{ud}(B_{r+2})_{da}(L_0A^i)_{av}=(A^tRB_{r+2}L_0A^i)_{uv},\end{equation}
+其中 $L_0,R$ 为端点块乘积，$A^i,A^t$ 为相邻保留站点张量，$B_{r+2}$ 为整个缓冲区（含两侧单站点边界层）的张量乘积。白化后的精确逆复位恒等式和内侧因子抵消产生相同收缩。故 $K_jP_{\rm end}$ 的像属于包含两个端点、相邻保留站点和缓冲区的循环 MPS 支撑。补支湮灭 $P_{\rm end}$，因为两端均位于输入块支撑内。由式\eqref{annihilate}，$H_\partial K_\nu P_{\rm end}=0$；缓冲区内部键也湮灭所有输出支。相应的坐标顺序及非对易白化因子处理在 \code{SewingGauge}、\code{SewnBoundary} 及 \code{PhysicalSewingInstance.channelBounds} 中严格证明。
+图\ref{fig:contraction}展示了该收缩的指标连接方式。
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\small, every node/.style={inner sep=3pt}]
+\node[draw,fill=blue!13,minimum width=2.35cm,minimum height=.8cm] (R) at (1.8,0) {$A^tR$};
+\node[draw,fill=orange!15,minimum width=2.15cm,minimum height=.8cm] (B) at (5.1,0) {$B_{r+2}$};
+\node[draw,fill=blue!13,minimum width=2.35cm,minimum height=.8cm] (L) at (8.4,0) {$L_0 A^i$};
+\draw (R.east)--(B.west) node[midway,above] {$d$};
+\draw (B.east)--(L.west) node[midway,above] {$a$};
+\draw (R.west)--++(-.65,0) node[left] {$u$};
+\draw (L.east)--++(.65,0) node[right] {$v$};
+\end{tikzpicture}
+\caption{缝合窗口的虚拟指标收缩示意图。原外侧指标 $d,a$ 被求和收缩，而 $u,v$ 保留为重构窗口列的外部虚拟指标。三块按式\eqref{contract}中的物理周期顺序相乘。}\label{fig:contraction}
+\end{figure}
+
+
+对 $\sigma_r=\sum_\nu K_\nu\rho K_\nu^\dagger$ 及 $e\ge\Tr\rho(\id-P_{\rm end})$，有
+\begin{align}
+a_{mr}\Tr(\rho H_I)&\le\Tr(\sigma_r H_{n+r+2})\le b_{mr}\Tr(\rho H_I)+Mb_{mr}e,\label{first}\\
+\Tr(\sigma_r H_{n+r+2}^2)&\le\left(\sqrt{b_{mr}\Tr(\rho H_I^2)}+\sqrt{M^2b_{mr}e}\right)^2.\label{second}
+\end{align}
+理由是 $H_I$ 与各映射交织，$H_\partial$ 的拉回正算符支撑于 $\id-P_{\rm end}$，并受 $Mb_{mr}\id$ 控制；其平方的拉回受 $M^2b_{mr}\id$ 控制。对 $H\sigma_r^{1/2}$ 使用 Hilbert--Schmidt 范数三角不等式得到式\eqref{second}，无需内部与边界哈密顿量对易。由两个端点支撑投影对易、投影补的并集界及式\eqref{parent}，对正 LTI 矩阵有
+\begin{equation}\label{end}\Tr\rho(\id-P_{\rm end})\le\frac{2(m+2-k_0)}{\delta_m}\Tr(\rho q_1),\end{equation}
+其中 $q_1$ 嵌入前 $k_0$ 个站点。
+
+\subsection{固定局域激发表示与 collar 极限}
+固定 $n,\rho$，分解 $\rho=RR^\dagger$。每个 Kraus 支作用于 $R$ 的每列后，输出可展开成 $\sum_{a,b}f_{ab}\otimes V_{r+2}e_{ba}$，系数 $f_{ab}$ 与 $r$ 无关，因为式\eqref{kraus}中只有缓冲区块映射随 $r$ 变化。设 $F$ 的列为 $f_{ab}$，取左逆 $J_nV_n=\id$ 并令 $B=FJ_n$。周期迹态的收缩展开表明，输出恰为 $B\Phi_{n+r+2}$。缓冲区指标的固定变换 $T$ 已吸收到 $F$ 中。
+
+全缝合哈密顿量在每个输出支上的作用，等于旧输入 collar 哈密顿量提升到整个周期链后的作用；两者之差为湮灭输出的缓冲区内部哈密顿量。因此一阶矩相同、作用向量的模平方也相同，即二阶矩相同。保留区间的支撑补同样是固定 collar 算符。任意固定 collar 算符 $C$ 的矩均收敛到有限个固定局域激发的 $\omega(B^\dagger CB)$ 之和。该恒等式由 \code{RawMomentLimits.rawMomentLimit} 和 \code{PhysicalSewnAction.actualSewnBranchAction} 证明。故可先固定原输入及 $\rho$，令 $r\to\infty$，在此极限上应用式\eqref{ray}。
+
+\section{非归一化对偶矩阵的相对能量比较}
+\begin{lemma}\label{rel} 若 $g>0$，则存在 $n_0,C>0$，使所有 $n\ge n_0$ 上的正 LTI 矩阵满足 $\Tr(\rho q_1)\le C\Tr(\rho h_1)$。\end{lemma}
+\begin{proof}
+在本引理中固定端点宽度 $m$。反证法只需考虑 $\Tr(\rho q_1)>0$ 的输入，零期望情形已满足比较不等式。先取奇数输入长度，并令 $\Tr(\rho q_1)=1$、$\varepsilon=\Tr(\rho h_1)$。保留区间上的 $X=\id-P_{n-2m}$ 具有零基态期望；由模平方下界得 $\Tr(\sigma_r X)\ge a_{mr}\Tr(\rho X)$。令 $e_m=2(m+2-k_0)/\delta_m$，将式\eqref{ray}第二式与式\eqref{first}、\eqref{end}结合，再取固定算符的 collar 极限，有
+\begin{equation}\label{boot}ga_m\Tr(\rho X)\le b_m L\varepsilon+Mb_me_m,\qquad a_m=(l_m/u_m)^2,\quad b_m=(u_m/l_m)^2.\end{equation}
+若相对比较在任意大的奇数长度上不成立，可选取 $\Tr(\rho q_1)=1$、$\varepsilon<n^{-2}$ 的序列。令 $\tau=X\rho_I X$，其中 $\rho_I$ 为保留区间约化矩阵。由于内部 $h_i,q_i$ 湮灭 $S_{n-2m}$，其在 $\tau$ 中的期望保持为 $\varepsilon,1$。由 $q_i\preceq\id$ 得 $\Tr\tau\ge1$，式\eqref{boot}给出 $\Tr\tau$ 的一致上界。归一化后的 $\tau$ 通过中心区间对角紧性得到一致无限态。该态无阻挫，但固定中心母投影的期望有严格正下界，故不同于母投影期望为零的 $\omega$，与唯一性矛盾。将 LTI 矩阵限制到较短区间保持 LTI 和两个固定范围期望，从而推广到所有充分大长度。
+\end{proof}
+紧性步骤不需要压缩矩阵仍为 LTI，也不需要原对偶矩阵 $\rho$ 的迹有界；这正是该相对能量比较的作用。
+
+\section{渐近尖锐下界与主定理证明}
+先设 $g>0$。固定充分大的 $m$，取式\eqref{dual}的任意对偶可行矩阵。引理\ref{rel}与式\eqref{end}给出 $e\le Ce_m$，与输入长度无关。记 $F_n=\Tr(\rho C_n)$，$e_0=\Tr(\rho h_1^2)$、$e_j=\Tr(\rho\{h_1,h_{1+j}\})$。则 $e_0\le1$、$e_1\ge-2$，$j\ge2$ 时 $e_j\ge0$。由 LTI 及按键距计数，
+\begin{align}
+\Tr(\rho H_I)&=L,\\
+\Tr(\rho H_I^2)&=Le_0+\sum_{j=1}^{L-1}(L-j)e_j\le LF_n+2.\label{count}
+\end{align}
+减去 $LF_n$ 后，只有相邻重叠键 $j=1$ 可能产生正的差值；且 $LF_n+2\ge0$。
+
+对有限个固定局域激发应用式\eqref{ray}第一式，并结合式\eqref{first}、\eqref{second}的极限。令 $C_m=M^2b_mCe_m$，得到
+\begin{equation}\label{bound}ga_mL\le\left(\sqrt{b_m(LF_n+2)}+\sqrt{C_m}\right)^2.\end{equation}
+对 $F_n$ 解此不等式后，在全部可行输入上取下确界，得到
+\begin{equation}\label{sharp}\gamma_n\ge\frac{(\sqrt{ga_mL}-\sqrt{C_m})_+^2}{b_mL}-\frac2L,\end{equation}
+其中 $x_+=\max(x,0)$。固定 $m$ 时边界常数与 $n$ 无关。先令奇数 $n\to\infty$，再沿满足式\eqref{gram}的块长令 $m\to\infty$，得到奇数站点上的 $\liminf\gamma_n\ge g$。通过增加一个恒等站点并加入新的不相交正键对项，无限制层级最终单调不减，故下极限推广到所有层级。由式\eqref{sound}和\eqref{upper}，两个极限均为 $g$。三个极限必须按缓冲区长度、原输入长度、端点宽度的顺序取，不需要局域激发算符关于输入的一致收敛。
+
+若 $g=0$，由式\eqref{upper}及非负性有 $\Delta_N\to0$，式\eqref{sound}给出 $\gamma_n\le0$。对任意对偶可行矩阵，取 $n-2$ 个连续键的平方和，最大键距为 $n-3$，同式\eqref{count}得到 $0\le(n-2)F_n+2$。强对偶性给出 $-2/(n-2)\le\gamma_n\le0$，完成零谱隙分支及主定理证明。\hfill$\square$
+
+\section{形式化验证及适用范围}\label{sec:verification}
+最终定理为 \code{LTI.MainConvergence.ltiSpectralGapConvergence}。其准确假设包括非空有限物理及虚拟指标类型、某个正块长单射性、式\eqref{annihilate}及唯一的中心无限无阻挫密度矩阵族。周期谱隙从整个零能空间以上选择实际最小严格正本征值。表\ref{tab:formal}给出主要证明环节与形式化模块的对应关系。
+\begin{table}[htbp]
+\centering\small
+\caption{解析证明与已验证 Lean 模块的对应关系。}\label{tab:formal}
+\begin{tabular}{@{}p{.35\linewidth}p{.59\linewidth}@{}}\toprule
+数学环节 & Lean 模块 \\\midrule
+SDP 强对偶及周期可靠性 & \code{ActualSDP}\\
+转移矩阵及基态约化密度矩阵 & \code{NormalizedGroundBridge}, \code{PhysicalGroundIdentification}\\
+有限母哈密顿量支撑隙 & \code{ParentWindowGap}\\
+实际缝合映射与 collar 矩 & \code{PhysicalSewingInstance}, \code{RawMomentLimits}, \code{PhysicalSewnAction}\\
+相对能量比较 & \code{PhysicalRelativeBridge}, \code{PhysicalLowerAssembly}\\
+一致对偶下界 & \code{PhysicalLowerAssembly.fixedSDPBound}\\
+最终归一化下极限 & \code{NormalizedLowerAssembly}\\
+周期 Rayleigh 上界及谱 & \code{PhysicalRayleighUpper}, \code{PhysicalSpectralData}\\
+主定理 & \code{MainConvergence}\\\bottomrule
+\end{tabular}
+\end{table}
+\noindent 通过验证的证明源码提交为 \url{https://github.com/Quantum4242/lti-spectral-gap-convergence/tree/2f9694a7b43c2259c48684ecf829846bacc5e505}。随后无项目缓存的清洁构建于2026年12月9日08:37:11 UTC完成，共重新编译97个项目模块，893项预定公理审计全部通过，见 \href{https://github.com/Quantum4242/lti-spectral-gap-convergence/actions/runs/48261002709}{运行记录48261002709}。审计仅允许 \code{propext}、\code{Classical.choice} 和 \code{Quot.sound}，不含 \code{sorryAx}。构建使用固定 Mathlib 依赖缓存，未使用项目证明缓存。逐项审计列表和本地复现脚本已归档至仓库。
+
+\section{结论}
+经典反例表明，仅增加局域尺度并不能保证认证值逼近周期谱隙。对于具有唯一单射 MPS 无阻挫态的体系，本文通过两类估计建立 LTI 谱隙层级的渐近完备性。相对母哈密顿量能量比较消除了对偶矩阵的迹有界要求，白化缝合构造则以渐近趋于一的模平方畸变控制一、二阶能量矩，由此得到与局域变分谱隙一致的下极限。周期证书可靠性与全零能空间上的 Rayleigh 上界给出相匹配的上极限。因此，在单射 MPS 与无限无阻挫态唯一性的条件下，无限制 LTI 层级收敛于周期热力学谱隙，且无需预先假定该谱隙极限存在。
+
+正向主定理适用于单射性及无限无阻挫态唯一性的情形；反例已说明更一般体系的普遍收敛性不成立。本文未解决一般正谱隙检测问题，不讨论文献\cite{rai}附录 D 的额外限制，也不声称有效收敛速率。Rao\cite{rao} 的有限系统 NPA 层级采用不同的证书构造。截至2026年12月9日的针对性检索尚未发现该确切热力学 LTI 层级的先前收敛证明，但不足以确立首创性。
+\section*{AI 使用声明}
+本文由 Codex 辅助研究。
+\begin{thebibliography}{9}
+\bibitem{rai} K. S. Rai, I. Kull, P. Emonts, J. Tura, N. Schuch and F. Baccari, A Hierarchy of Spectral Gap Certificates for Frustration-Free Spin Systems, \emph{Quantum} \textbf{10}, 2065 (2026). \href{https://doi.org/10.22331/q-2026-04-13-2065}{doi:10.22331/q-2026-04-13-2065}.
+\bibitem{catalogue} Physics Open Problems, problem 058, Completeness of the local translation-invariant spectral-gap SDP in one dimension, pinned catalogue revision 6eea3514ab25dc2c3f19bc7bebbd80aef7066ce4. \href{https://github.com/jgmcm/problems/blob/6eea3514ab25dc2c3f19bc7bebbd80aef7066ce4/catalogue/problems/058_lti_sdp_gap_hierarchy_completeness.txt}{Problem statement}.
+\bibitem{rozman} M. \`A. Rozm\'an, A. Moln\'ar and N. Schuch, Lower Bounds on Spectral Gaps of Parent Hamiltonians via Tensor Networks, \href{https://arxiv.org/abs/2607.19078}{arXiv:2607.19078} (2026).
+\bibitem{uncle} C. Fern\'andez-Gonz\'alez, N. Schuch, M. M. Wolf, J. I. Cirac and D. P\'erez-Garc\'ia, Frustration free gapless Hamiltonians for Matrix Product States, \href{https://arxiv.org/abs/1210.6613}{arXiv:1210.6613} (2012).
+\bibitem{pgv} D. P\'erez-Garc\'ia, F. Verstraete, M. M. Wolf and J. I. Cirac, Matrix Product State Representations, \emph{Quantum Inf. Comput.} \textbf{7}, 401--430 (2007). \href{https://arxiv.org/abs/quant-ph/0608197}{arXiv:quant-ph/0608197}.
+\bibitem{cirac} J. I. Cirac, D. P\'erez-Garc\'ia, N. Schuch and F. Verstraete, Matrix product states and projected entangled pair states: Concepts, symmetries, theorems, \emph{Rev. Mod. Phys.} \textbf{93}, 045003 (2021). \href{https://doi.org/10.1103/RevModPhys.93.045003}{doi:10.1103/RevModPhys.93.045003}.
+\bibitem{rao} S. Rao, A convergent hierarchy of spectral gap certificates for qubit Hamiltonians, \href{https://arxiv.org/abs/2510.08427v2}{arXiv:2510.08427v2} (2025年首次提交，2026年修订).
+\end{thebibliography}
+\end{document}
