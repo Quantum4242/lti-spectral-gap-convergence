@@ -131,13 +131,35 @@ theorem rawInteriorSeam (h : Mat (d × d)) (m s r : ℕ) :
       cycleLift (I := Word d (2*s+1)) (seamOperator h m (r+2)) =
     rawLift (m+s+1) r (oldOdd m s) (collarH h (2*(m+s+1)+1)) := by
   let eR := collarRaw (E := Word d m) (I := Word d 1 × (Word d (2*s+1) × Word d 1)) (bufferWord (d := d) r)
-  have he : (interior ((Word d m × Word d m) × Word d (r+2)) (innerOperator h s)+
-      cycleLift (I := Word d (2*s+1)) (seamOperator h m (r+2))).submatrix eR eR =
-      (rawLift (m+s+1) r (oldOdd m s) (collarH h (2*(m+s+1)+1))).submatrix eR eR := by
-    rw [Matrix.submatrix_add,interiorRawReindex,seamRawReindex,← liftAdd,← Matrix.submatrix_add,
-        ← collarFullSplit]
+  let eC := collarWord (m+s+1) (oldOdd (d := d) m s)
+  let eS := Equiv.prodComm (Word d r) (Collar d (Old d m s))
+  let F : Mat (Raw d m s r) := interior ((Word d m × Word d m) × Word d (r+2)) (innerOperator h s)
+  let S : Mat (Raw d m s r) := cycleLift (I := Word d (2*s+1)) (seamOperator h m (r+2))
+  let C := collarA (2*(m+s+1)+1) (oldInterior h m s)
+  let B := collarSeams h m s
+  let H := collarH h (2*(m+s+1)+1)
+  have hi : F.submatrix eR eR=liftAlong eS (C.submatrix eC eC) :=
+    interiorRawReindex h m s r
+  have hs : S.submatrix eR eR=liftAlong eS (B.submatrix eC eC) :=
+    seamRawReindex h m s r
+  have hsplit : H=C+B := collarFullSplit h m s
+  have hsub : (C+B).submatrix eC eC=C.submatrix eC eC+B.submatrix eC eC := by
     ext x y
-    simp only [rawLift,eR,Matrix.submatrix_apply,Equiv.symm_apply_apply]
+    simp only [Matrix.submatrix_apply,Matrix.add_apply]
+  have he : (F+S).submatrix eR eR =
+      (rawLift (m+s+1) r (oldOdd m s) H).submatrix eR eR := by
+    calc
+      _ = F.submatrix eR eR+S.submatrix eR eR := by
+        ext x y
+        simp only [Matrix.submatrix_apply,Matrix.add_apply]
+      _ = liftAlong eS (C.submatrix eC eC)+liftAlong eS (B.submatrix eC eC) :=
+        congrArg₂ (·+·) hi hs
+      _ = liftAlong eS ((C+B).submatrix eC eC) := by
+        rw [hsub,liftAdd]
+      _ = liftAlong eS (H.submatrix eC eC) := by rw [hsplit]
+      _ = _ := by
+        ext x y
+        simp only [rawLift,eR,eS,eC,Matrix.submatrix_apply,Equiv.symm_apply_apply]
   ext x y
   obtain ⟨u,rfl⟩ := eR.surjective x
   obtain ⟨v,rfl⟩ := eR.surjective y
