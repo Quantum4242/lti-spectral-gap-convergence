@@ -1,0 +1,32 @@
+# Scope and priority review — 9 December 2026
+
+## Source comparison
+
+The exact catalogue statement is [problem 058, pinned revision](https://github.com/jgmcm/problems/blob/6eea3514ab25dc2c3f19bc7bebbd80aef7066ce4/catalogue/problems/058_lti_sdp_gap_hierarchy_completeness.txt). The primary source is Rai et al., Quantum 10, 2065 (2026), DOI 10.22331/q-2026-04-13-2065. Equations (9)–(12) give the unrestricted LTI program, and section 5 explicitly leaves its completeness unresolved.
+
+| Catalogue hypothesis | Verified theorem / interpretation |
+|---|---|
+| Finite on-site dimension | Finite nonempty physical index type |
+| Algebraic PSD interaction, norm one | Arbitrary complex nonzero PSD contraction; norm-one PSD is a special case |
+| Translation invariant nearest-neighbour periodic chain | `periodicBond h 1` and sum over ring |
+| Unique infinite injective-MPS ground state | Exact theorem assumes uniqueness of all centered infinite FF density families, injective positive block length, and two-site tensor annihilation; correspondence explained in manuscript §1 |
+| Positive existing periodic thermodynamic gap | Not required as an input; convergence of actual least positive eigenvalues proved |
+| Optimal unrestricted LTI certificates | `ExactSDP.primalValue h n`, with paper locality = n+1 |
+| Convergence to periodic thermodynamic gap | Both sequences tend to `PhysicalRayleighUpper.localGap h ω` |
+
+The cutoff in paper Eq. (9) is 1 ≤ separation ≤ locality−3 for two-site h; Lean uses 1 ≤ separation ≤ n−2, exactly the same after locality=n+1. The auxiliary Hermitian variable is supported on one fewer site in both. Paper Eq. (17) adds the furthest disjoint pair; if using that convention, its positivity gives a sandwich between the verified lower optimum and the periodic gap, for sufficiently large volumes. The latter alternative is a mathematical observation, not a separately audited theorem. Appendix D's extra restriction is not covered.
+
+## Literature search
+
+Queries included the exact title and combinations of Rai, LTI, spectral gap, completeness, injective MPS, convergence and sewing. Sources: [published article](https://doi.org/10.22331/q-2026-04-13-2065), [catalogue](https://jgmcm.github.io/problems/), [Rao arXiv:2510.08427v2](https://arxiv.org/abs/2510.08427). Rao's finite-system NPA construction on an exterior-power representation differs from the fixed-locality LTI certificate in the thermodynamic limit. No matching prior solution surfaced in this targeted search. The result is provisional; it is not a comprehensive citation-network or repository search and does not establish novelty.
+
+## Release checklist
+
+- [x] Main theorem kernel-verified and exact 893-name axiom audit accepted.
+- [x] Original unrestricted program and catalogue statement compared.
+- [x] Revised analytical manuscript with collar-action description and theorem-to-code map.
+- [ ] No-project-cache rebuild completed.
+- [ ] Independent mathematical review, broader priority search and final authorship/disclosure decisions.
+- [ ] Typeset English and Chinese manuscript, full import/reproduction entry point, final release freeze.
+
+Do not publish a new release tag until the remaining gates are addressed.
