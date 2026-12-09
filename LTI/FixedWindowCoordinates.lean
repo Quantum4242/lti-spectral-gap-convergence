@@ -75,10 +75,6 @@ def leftEnd (m : ℕ) (a : d) (l : Word d m) (u : Word d 1) : Word d (m+2) :=
 def rightEnd (m : ℕ) (w : Word d 1) (r : Word d m) (b : d) : Word d (m+2) :=
   Fin.cons (w 0) (Fin.snoc r b)
 
-def oldOdd (m s : ℕ) : Input (Word d m) (Word d 1) (Word d (2*s+1)) ≃
-    Word d (2*(m+s+1)+1) :=
-  (endWord m 1 (2*s+1)).trans (wordCast (by omega))
-
 def collarTriple (m s : ℕ) : (Word d (m+2) × Word d (2*s+1)) × Word d (m+2) ≃
     Word d (2*(m+s+2)+1) :=
   (tripleWord (m+2) (2*s+1) (m+2)).trans (wordCast (by omega))
@@ -86,12 +82,20 @@ def collarTriple (m s : ℕ) : (Word d (m+2) × Word d (2*s+1)) × Word d (m+2) 
 theorem seamRegroup (m r : ℕ) (a b : d) (l rr : Word d m) (u w : Word d 1) (q : Word d r) :
     seamWord m 1 (r+2) ((((w,rr),bufferWord r ((b,q),a)),(l,u))) =
       seamTriple m r ((rightEnd m w rr b,q),leftEnd m a l u) := by
+  have hn : ((m+2)+r)+(m+2)=seamSize m 1 (r+2) := by
+    unfold seamSize
+    omega
+  let v : Word d (((m+2)+r)+(m+2)) :=
+    Fin.append (Fin.append (rightEnd m w rr b) q) (leftEnd m a l u)
   change Fin.append (Fin.append (Fin.append w rr) (Fin.cons b (Fin.snoc q a)))
-      (Fin.append l u) = wordCast _ (Fin.append
-        (Fin.append (rightEnd m w rr b) q) (leftEnd m a l u))
+      (Fin.append l u) = wordCast hn v
   apply List.ofFn_injective
-  simp only [listWordCast,List.ofFn_fin_append,List.ofFn_cons,listSnoc,listOne,
-    leftEnd,rightEnd,List.append_assoc,List.cons_append,List.nil_append]
+  calc
+    _ = List.ofFn v := by
+      dsimp only [v]
+      simp only [List.ofFn_fin_append,List.ofFn_cons,listSnoc,listOne,
+        leftEnd,rightEnd,List.append_assoc,List.cons_append,List.nil_append]
+    _ = _ := (listWordCast hn v).symm
 
 theorem collarRegroup (m s : ℕ) (a b : d) (l rr : Word d m) (u w : Word d 1)
     (x : Word d (2*s+1)) :

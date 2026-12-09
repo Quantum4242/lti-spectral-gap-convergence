@@ -84,3 +84,18 @@ end LTI.SeamDecomposition
 #print axioms LTI.SeamDecomposition.intervalLengthCast
 #print axioms LTI.SeamDecomposition.seamTripleHamiltonian
 #print axioms LTI.SeamDecomposition.collarOpenSplit
+
+/-! The input word equivalence depends only on endpoint geometry, not on
+any collar or seam regrouping theorem. Keep it available to the independent
+parent-window defect module. -/
+namespace LTI.FixedWindowCoordinates
+open LTI.Chain (Word)
+open LTI.SewnBoundary (Input)
+open LTI.SewnEndpointGeometry (endWord)
+open LTI.SeamDecomposition (wordCast)
+variable {d : Type*} [Fintype d] [DecidableEq d]
+def oldOdd (m s : ℕ) : Input (Word d m) (Word d 1) (Word d (2*s+1)) ≃
+    Word d (2*(m+s+1)+1) :=
+  (endWord m 1 (2*s+1)).trans (wordCast (by omega))
+
+end LTI.FixedWindowCoordinates

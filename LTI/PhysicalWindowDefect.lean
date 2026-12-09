@@ -1,4 +1,4 @@
-import LTI.FixedWindowCoordinates
+import LTI.SeamDecomposition
 import LTI.AllLengthRelative
 
 /-! The bootstrap uses parent-normalized (not h-normalized) densities. -/
@@ -9,7 +9,7 @@ open LTI.IntervalGeometry (intervalLift intervalSites allWindowValues)
 open LTI.ParentHamiltonian (parentHamiltonian parentTerm)
 open LTI.Kraus (energy energyMono energyScale)
 open LTI.SeamDecomposition (wordCast intervalLengthCast)
-open LTI.FixedWindowCoordinates (oldOdd innerWord)
+open LTI.FixedWindowCoordinates (oldOdd)
 open LTI.SewnEndpointGeometry (endWord)
 open LTI.SewnWordGeometry (joinWord)
 open LTI.SewingParentSupport (goodProjection goodInverse)
