@@ -1,3 +1,9 @@
+# Formalization history (archived development checkpoints)
+
+**Current status: complete.** The 97 project modules and all 893 declared axiom reports, including `LTI.MainConvergence.ltiSpectralGapConvergence`, passed the clean project audit [48261002709](https://github.com/Quantum4242/lti-spectral-gap-convergence/actions/runs/48261002709). The earlier checkpoints below are preserved as historical records, not outstanding tasks. See [VERIFICATION_893.md](VERIFICATION_893.md) for current verification and [RELEASE_NOTES_v0.2.md](RELEASE_NOTES_v0.2.md) for release scope.
+
+---
+
 # Private verification checkpoint
 
 Target: catalogue problem 058, convergence of the unrestricted nearest-neighbour LTI SDP hierarchy for a unique injective MPS FF state and a positive periodic gap. Source: Rai et al., Quantum 10, 2065 (2026), https://arxiv.org/html/2411.03680v3.

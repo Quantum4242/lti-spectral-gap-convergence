@@ -1,0 +1,87 @@
+name: Publish v0.2 research release
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-v02.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lti-v02-release
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publish-v0.2]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check frozen sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD:LTI.lean)" = "9c202af7e53ab774fa54507b7dde105bcb17f947"
+          test "$(git rev-parse HEAD:LTI)" = "42240491ac6665b68a5fa54112a889a05e8622ab"
+          test "$(git rev-parse HEAD:lakefile.toml)" = "b03b85edfc5e8d31aed02110f6d5a5cb97ad24dc"
+          test "$(git rev-parse HEAD:lean-toolchain)" = "00f848359b1cdaf7c12cd6b7acc5b4364752e154"
+          cd paper
+          sha256sum -c SHA256SUMS
+      - uses: xu-cheng/latex-action@v4
+        with:
+          working_directory: paper
+          root_file: |
+            paper-en.tex
+            paper-zh.tex
+          latexmk_use_xelatex: true
+      - name: Package research release files
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          for lang in en zh; do
+            test -s "paper/paper-$lang.pdf"
+            if grep -Eq 'Overfull|There were undefined references|LaTeX Warning:.*undefined' "paper/paper-$lang.log"; then
+              echo "Unexpected layout or reference warning in paper-$lang.log"
+              exit 1
+            fi
+            cp "paper/paper-$lang.pdf" "paper/paper-$lang.tex" release-assets/
+          done
+          cp VERIFICATION_893.md release-assets/
+          cp audit/axioms-clean.tsv release-assets/
+          cp RELEASE_NOTES_v0.2.md release-assets/
+          cd release-assets
+          sha256sum paper-en.pdf paper-zh.pdf paper-en.tex paper-zh.tex VERIFICATION_893.md axioms-clean.tsv RELEASE_NOTES_v0.2.md > SHA256SUMS
+          zip -q LTI-v0.2-research-package.zip paper-en.pdf paper-zh.pdf paper-en.tex paper-zh.tex VERIFICATION_893.md axioms-clean.tsv RELEASE_NOTES_v0.2.md SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lti-v02-release-assets
+          path: release-assets/
+          if-no-files-found: error
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: lti-v02-release-assets
+          path: release-assets
+      - name: Publish release at the verified source revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release-assets
+          sha256sum -c SHA256SUMS
+          if gh release view v0.2 >/dev/null 2>&1; then
+            echo "v0.2 already exists; refusing to replace a published release"
+            exit 1
+          fi
+          gh release create v0.2 paper-en.pdf paper-zh.pdf LTI-v0.2-research-package.zip SHA256SUMS --target "$GITHUB_SHA" --title "v0.2 — LTI spectral-gap convergence" --notes-file RELEASE_NOTES_v0.2.md

@@ -30,8 +30,10 @@ The revised manuscript adds the Ising chain with certificate optimum 1 and perio
 - [x] Original unrestricted program and catalogue statement compared.
 - [x] Revised analytical manuscript with collar-action description and theorem-to-code map.
 - [x] No-project-cache rebuild completed: run 48261002709, 893/893.
-- [ ] Independent mathematical review, broader priority search and final authorship/disclosure decisions.
+- [x] Local manuscript self-review and targeted literature search; anonymous manuscript and Codex acknowledgement selected by the repository owner.
+- [ ] External independent review and comprehensive priority investigation (not a prerequisite for a research release; no priority or peer-review claim).
 - [x] Typeset English and Chinese manuscripts locally; final narrative-revised sources and reproduction instructions committed.
-- [ ] Full import/reproduction entry point and final tagged release freeze.
+- [x] Explicit audited build order and reproduction script retained; the full theorem entry is `import LTI.MainConvergence` after the audit build.
+- [x] v0.2 release workflow prepared with exact proof/source hash checks and PDF assets.
 
-Do not publish a new release tag until the remaining gates are addressed.
+The release is an explicitly scoped research release, not a claim of peer-reviewed publication. The publication workflow must succeed before a release tag is reported as completed.

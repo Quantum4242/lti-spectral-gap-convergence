@@ -1,6 +1,6 @@
 # LTI spectral-gap convergence
 
-**Complete main theorem kernel-verified; v0.2 manuscript sources updated.** The strict 893/893 audit passed on [2026-12-09, run 48259298957](https://github.com/Quantum4242/lti-spectral-gap-convergence/actions/runs/48259298957), at proof-source commit `2f9694a7b43c2259c48684ecf829846bacc5e505`. This build restored the exactly fingerprinted, previously compiled 870-theorem prefix and recompiled the final 23 audited declarations. The main theorem uses only `propext`, `Classical.choice`, and `Quot.sound`. A [separate clean project rebuild](https://github.com/Quantum4242/lti-spectral-gap-convergence/actions/runs/48261002709) also passed 893/893 on 9 December 2026, without the project-prefix cache.
+**Complete main theorem kernel-verified; v0.2 research release prepared.** The strict 893/893 audit passed on [2026-12-09, run 48259298957](https://github.com/Quantum4242/lti-spectral-gap-convergence/actions/runs/48259298957), at proof-source commit `2f9694a7b43c2259c48684ecf829846bacc5e505`. This build restored the exactly fingerprinted, previously compiled 870-theorem prefix and recompiled the final 23 audited declarations. The main theorem uses only `propext`, `Classical.choice`, and `Quot.sound`. A [separate clean project rebuild](https://github.com/Quantum4242/lti-spectral-gap-convergence/actions/runs/48261002709) also passed 893/893 on 9 December 2026, without the project-prefix cache.
 
 ## Main results and manuscript
 
@@ -18,7 +18,7 @@ The first two examples have multiple infinite frustration-free states, so they d
 
 **v0.2 manuscript update (9 December 2026):** [English LaTeX](paper/paper-en.tex) · [中文 LaTeX](paper/paper-zh.tex) · [Manuscript build instructions and revision record](paper/README.md) · [Readable analytical exposition](MANUSCRIPT.md) · [Scope review](SCOPE_REVIEW.md).
 
-Both anonymous manuscripts were compiled locally twice with XeLaTeX (10 pages each, three vector figures), checked for unresolved references and overfull boxes, and retain the requested Codex research assistance acknowledgement. The committed source blobs match the locally reviewed sources exactly. The locally compiled PDF files are not stored in this Git tree; reproduce them using the instructions above. This is the manuscript update, not a peer-reviewed publication or a formal GitHub release tag.
+Both anonymous manuscripts were compiled locally twice with XeLaTeX (10 pages each, three vector figures), checked for unresolved references and overfull boxes, and retain the requested Codex research assistance acknowledgement. The committed source blobs match the locally reviewed sources exactly. The release workflow builds the PDFs from the reviewed source files and publishes them as release assets. See [v0.2 release notes](RELEASE_NOTES_v0.2.md), the [release page](https://github.com/Quantum4242/lti-spectral-gap-convergence/releases), and the [publication workflow](.github/workflows/publish-v02.yml). This research release is not a peer-reviewed publication.
 
 ## Research question
 

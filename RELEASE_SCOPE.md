@@ -1,3 +1,9 @@
+# Release scope and historical plan
+
+**Current v0.2 scope:** [RELEASE_NOTES_v0.2.md](RELEASE_NOTES_v0.2.md). The qualitative theorem is kernel-verified (893/893 clean audit); the two classical counterexamples are analytical. The repository is public and the research release has been authorized by the owner. External peer review and priority remain unconfirmed. The original v0.1 planning text below is historical only.
+
+---
+
 # First public release scope — proposed v0.1
 
 Status: planning document; repository remains private. No tag, public release, or claim that catalogue problem 058 is solved is authorized by this document.
